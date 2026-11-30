@@ -216,9 +216,11 @@
 
       // Roblox
       let robloxHtml = 'not linked';
-      if (data.roblox_display_name && data.roblox_username) {
-        robloxHtml = `<strong>${escapeHtml(data.roblox_display_name)}</strong> (@${escapeHtml(data.roblox_username)})`;
+      if (data.roblox_username) {
+        const display = data.roblox_display_name || data.roblox_username;
+        robloxHtml = `<strong>${escapeHtml(display)}</strong> (@${escapeHtml(data.roblox_username)})`;
       } else if (data.roblox_nick_raw) {
+        // Only shows if they have a nick, but it's NOT in the (username) format
         robloxHtml = `${escapeHtml(data.roblox_nick_raw)} <span class="small-text">(nick not in RoVer format)</span>`;
       }
       rows.push(`<div class="stat-row"><span class="stat-label">Roblox</span><span class="stat-value">${robloxHtml}</span></div>`);
