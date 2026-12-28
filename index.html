@@ -98,8 +98,9 @@
 
     function renderProfile(data) {
       const avatarUrl = data.discord_avatar_url || '';
-      const username = data.discord_username || '';
-      const displayName = data.discord_display_name || username;
+      // Name + username come from the RoVer nick: DISPLAY_NAME(USERNAME)
+      const username = data.roblox_username || '';
+      const displayName = data.roblox_display_name || username;
 
       if (!avatarUrl && !username && !displayName) return '';
 
