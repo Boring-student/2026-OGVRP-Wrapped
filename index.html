@@ -76,12 +76,43 @@
       return `<span class="role-indicator">${dot}${text}</span>`;
     }
 
+    function formatRank(rank, total) {
+      if (rank == null) return '';
+      const rankText = `#${Number(rank).toLocaleString()}`;
+      return total != null ? `${rankText} of ${Number(total).toLocaleString()}` : rankText;
+    }
+
+    function formatHours(totalSeconds) {
+      const total = Math.max(0, Number(totalSeconds) || 0);
+      const hours = Math.floor(total / 3600);
+      const minutes = Math.floor((total % 3600) / 60);
+      if (hours === 0) return `${minutes}m`;
+      return `${hours.toLocaleString()}h ${minutes}m`;
+    }
+
+    function withRank(mainText, rank, total) {
+      const rankText = formatRank(rank, total);
+      const rankHtml = rankText ? ` <span class="small-text">· ${escapeHtml(rankText)}</span>` : '';
+      return `${escapeHtml(mainText)}${rankHtml}`;
+    }
+
     function renderStats(data) {
       const rows = [];
 
-      // Messages
-      const msgCount = data.stats?.message_count ?? 'n/a';
-      rows.push(`<div class="stat-row"><span class="stat-label">Messages</span><span class="stat-value">${escapeHtml(msgCount)}</span></div>`);
+      // Messages (with chat count rank)
+      const msgCount = data.stats?.message_count ?? null;
+      const msgHtml = msgCount === null
+        ? 'n/a'
+        : withRank(Number(msgCount).toLocaleString(), data.message_rank, data.message_rank_total);
+      rows.push(`<div class="stat-row"><span class="stat-label">Messages</span><span class="stat-value">${msgHtml}</span></div>`);
+
+      // PS hours (matched via Roblox username/display name, with rank)
+      let psHtml = 'n/a';
+      if (data.ps_hours) {
+        const ps = data.ps_hours;
+        psHtml = withRank(formatHours(ps.hours), ps.rank, ps.rank_total);
+      }
+      rows.push(`<div class="stat-row"><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span></div>`);
 
       // Joined Server
       const joined = data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown';
