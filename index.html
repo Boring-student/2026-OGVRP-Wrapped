@@ -114,7 +114,7 @@
         ? `<div class="profile-display-name">${escapeHtml(displayName)}</div>`
         : '';
       const usernameHtml = username
-        ? `<div class="profile-username">@${escapeHtml(username)}</div>`
+        ? `<div class="profile-username">${escapeHtml(username)}</div>`
         : '';
 
       return `<div class="profile-header">${avatarHtml}<div class="profile-meta">${displayNameHtml}${usernameHtml}</div></div>`;
