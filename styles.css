@@ -45,6 +45,11 @@ body {
   --glow-rgb-2: 175, 174, 175;
   --glow-rgb-3: 115, 116, 119;
 }
+.circles[data-tier="booster"] {
+  --glow-rgb-1: 185, 80, 255;
+  --glow-rgb-2: 239, 126, 255;
+  --glow-rgb-3: 185, 80, 255;
+}
 
 @keyframes circle1Path {
   0% {

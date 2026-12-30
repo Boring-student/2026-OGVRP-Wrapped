@@ -63,10 +63,16 @@
       if (error) console.error('Login error:', error);
     });
 
-    function applyMembershipTheme(tier) {
+    function applyMembershipTheme(tier, isBooster) {
       const circles = document.querySelector('.circles');
       if (!circles) return;
-      circles.dataset.tier = (tier === 'elite' || tier === 'basic') ? tier : 'none';
+      let theme = 'none';
+      if (tier === 'elite' || tier === 'basic') {
+        theme = tier;
+      } else if (isBooster) {
+        theme = 'booster';
+      }
+      circles.dataset.tier = theme;
     }
 
     function escapeHtml(s) {
@@ -236,7 +242,7 @@
         ? ''
         : '<div class="notice">Session expired — <a href="#" id="relogin">log in with Discord again</a> to refresh this data.</div>';
 
-      applyMembershipTheme(data.tier);
+      applyMembershipTheme(data.tier, data.is_booster);
       statsEl.innerHTML = renderProfile(data) + renderStats(data) + notice;
 
       const relogin = document.getElementById('relogin');
