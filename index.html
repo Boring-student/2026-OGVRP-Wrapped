@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Discord Stats</title>
+  <title>OGVRP Wrapped</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -191,6 +191,9 @@
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return;
 
+      const loginBtn = document.getElementById('login');
+      loginBtn.hidden = true;
+
       const providerToken =
         session.provider_token || sessionStorage.getItem('discord_provider_token');
 
@@ -202,6 +205,7 @@
       });
 
       if (error) {
+        loginBtn.hidden = false;
         let body = data;
         try {
           if (!body && error.context?.body) {
@@ -223,6 +227,7 @@
       }
 
       if (!data) {
+        loginBtn.hidden = false;
         statsEl.textContent = 'Something went wrong.';
         return;
       }
@@ -239,7 +244,7 @@
         relogin.addEventListener('click', (e) => {
           e.preventDefault();
           sessionStorage.removeItem('discord_provider_token');
-          document.getElementById('login').click();
+          loginBtn.click();
         });
       }
     }

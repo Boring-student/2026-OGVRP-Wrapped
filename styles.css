@@ -12,13 +12,14 @@
 
 body {
   margin: 0;
-  padding: 2rem 1rem;
+  padding: 2rem 1rem 4rem;
   font-family: 'gg sans', 'Noto Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   background-color: var(--bg-dark);
   color: var(--text-primary);
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   min-height: 100vh;
   position: relative;
 }
@@ -150,6 +151,9 @@ body {
   transition: box-shadow 0.17s ease, transform 0.17s ease;
   text-decoration: none;
 }
+.discord-btn[hidden] {
+  display: none;
+}
 .discord-btn:hover {
   box-shadow: 0 4px 16px rgba(88, 101, 242, 0.4);
 }
@@ -276,10 +280,13 @@ body {
 .small-text { font-size: 0.85rem; color: var(--text-secondary); }
 
 .footer {
-  position: relative;
+  position: absolute;
   z-index: 1;
-  margin-top: auto;
-  padding-top: 1.5rem;
+  left: 0;
+  right: 0;
+  bottom: 1.25rem;
+  padding: 0 1rem;
+  text-align: center;
   font-size: 0.85rem;
   color: var(--text-secondary);
 }
