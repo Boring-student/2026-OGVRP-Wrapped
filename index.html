@@ -7,6 +7,12 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <div class="circles" data-tier="none" aria-hidden="true">
+    <div class="circle1"></div>
+    <div class="circle2"></div>
+    <div class="circle3"></div>
+  </div>
+
   <div class="container">
     <!-- Discord Login Button (Blurple style per Discord brand guidelines) -->
     <button id="login" class="discord-btn" aria-label="Login with Discord">
@@ -18,6 +24,10 @@
 
     <div id="stats"></div>
   </div>
+
+  <footer class="footer">
+    <a href="https://si3design.carrd.co/" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+  </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -47,6 +57,12 @@
       });
       if (error) console.error('Login error:', error);
     });
+
+    function applyMembershipTheme(tier) {
+      const circles = document.querySelector('.circles');
+      if (!circles) return;
+      circles.dataset.tier = (tier === 'elite' || tier === 'basic') ? tier : 'none';
+    }
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({
@@ -210,6 +226,7 @@
         ? ''
         : '<div class="notice">Session expired — <a href="#" id="relogin">log in with Discord again</a> to refresh this data.</div>';
 
+      applyMembershipTheme(data.tier);
       statsEl.innerHTML = renderProfile(data) + renderStats(data) + notice;
 
       const relogin = document.getElementById('relogin');
