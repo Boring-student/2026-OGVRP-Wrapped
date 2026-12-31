@@ -68,15 +68,14 @@
           <button type="button" class="swatch" data-accent="#8a8a8a" style="background:#8a8a8a" aria-label="Monochrome"></button>
         </div>
       </div>
-      <button type="button" id="settings-color-auto" class="settings-auto" aria-pressed="true">Follow membership color</button>
     </div>
 
-    <div class="settings-field">
-      <label for="settings-bg">Background animation</label>
-      <select id="settings-bg" class="settings-select">
-        <option value="on">On — follows UI color</option>
-        <option value="off">Off</option>
-      </select>
+    <div class="settings-field settings-switch-row">
+      <span class="settings-switch-label" id="settings-bg-label">Background animation</span>
+      <label class="switch">
+        <input type="checkbox" id="settings-bg-toggle" checked aria-labelledby="settings-bg-label">
+        <span class="switch-slider" aria-hidden="true"></span>
+      </label>
     </div>
   </div>
 
@@ -413,19 +412,16 @@
 
       const accentInput = document.getElementById('settings-accent');
       if (accentInput) accentInput.value = accent;
-      const autoBtn = document.getElementById('settings-color-auto');
-      if (autoBtn) autoBtn.setAttribute('aria-pressed', String(userSettings.autoAccent));
       document.querySelectorAll('.swatch').forEach((swatch) => {
         swatch.setAttribute('aria-pressed', String(
-          !userSettings.autoAccent &&
-            swatch.dataset.accent.toLowerCase() === accent.toLowerCase(),
+          swatch.dataset.accent.toLowerCase() === accent.toLowerCase(),
         ));
       });
     }
 
     function applySettings(settings) {
-      const bgSelect = document.getElementById('settings-bg');
-      if (bgSelect) bgSelect.value = settings.background;
+      const bgToggle = document.getElementById('settings-bg-toggle');
+      if (bgToggle) bgToggle.checked = settings.background !== 'off';
       syncThemeColors();
     }
 
@@ -468,11 +464,8 @@
         updateSettings({ accent: swatch.dataset.accent, autoAccent: false });
       });
     });
-    document.getElementById('settings-color-auto').addEventListener('click', () => {
-      updateSettings({ autoAccent: true });
-    });
-    document.getElementById('settings-bg').addEventListener('change', (event) => {
-      updateSettings({ background: event.target.value });
+    document.getElementById('settings-bg-toggle').addEventListener('change', (event) => {
+      updateSettings({ background: event.target.checked ? 'on' : 'off' });
     });
 
     // ─── Share as image ───────────────────────────────────────────────
