@@ -391,7 +391,14 @@ body {
 }
 .container { max-width: 640px; }
 
-.hero { display: block; width: min(100%, 460px); height: auto; margin: 0 auto; }
+.hero {
+  display: block;
+  width: min(100%, 460px);
+  height: auto;
+  margin: 0 auto;
+  filter: hue-rotate(var(--logo-hue, 0deg));
+  transition: filter 0.2s ease;
+}
 .discord-btn { font-weight: 700; }
 
 /* Personal Wrapped card */
@@ -426,6 +433,8 @@ body {
   width: 72px;
   height: 32px;
   background: url("gvrp-mark.png") center / contain no-repeat;
+  filter: hue-rotate(var(--logo-hue, 0deg));
+  transition: filter 0.2s ease;
 }
 
 /* Personal stats */
@@ -795,6 +804,7 @@ body {
   bottom: 1rem;
   z-index: 100;
 }
+.share-widget[hidden] { display: none; }
 .share-toggle {
   display: inline-flex;
   align-items: center;
