@@ -40,7 +40,7 @@
         root.setProperty('--logo-hue', hue + 'deg');
         root.setProperty('--logo-saturate', sat.toFixed(3));
         document.documentElement.dataset.surface =
-          (settings.autoAccent === false && settings.surface === 'black') ? 'black' : 'white';
+          settings.surface === 'black' ? 'black' : 'white';
       } catch (e) { /* ignore */ }
     })();
   </script>
@@ -104,6 +104,14 @@
           <button type="button" class="swatch" data-accent="#98cb0f" data-surface="black" style="background:linear-gradient(135deg,#98cb0f 50%,#232323 50%)" aria-label="Green on black" title="Green on black"></button>
           <button type="button" class="swatch" data-accent="#a49eef" data-surface="black" style="background:linear-gradient(135deg,#a49eef 50%,#232323 50%)" aria-label="Purple on black" title="Purple on black"></button>
         </div>
+      </div>
+    </div>
+
+    <div class="settings-field">
+      <span class="settings-switch-label" id="settings-surface-label">Card background</span>
+      <div class="settings-surface-row" role="group" aria-labelledby="settings-surface-label">
+        <button type="button" class="surface-btn" data-surface="white" aria-pressed="true">White</button>
+        <button type="button" class="surface-btn" data-surface="black" aria-pressed="false">Black</button>
       </div>
     </div>
 
@@ -417,7 +425,6 @@
     }
 
     function getActiveSurface(settings = userSettings) {
-      if (settings.autoAccent) return 'white';
       return settings.surface === 'black' ? 'black' : 'white';
     }
 
@@ -474,6 +481,9 @@
       if (membershipSwatch) {
         membershipSwatch.setAttribute('aria-pressed', String(userSettings.autoAccent));
       }
+      document.querySelectorAll('.surface-btn[data-surface]').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.surface === surface));
+      });
       document.querySelectorAll('.swatch[data-accent]').forEach((swatch) => {
         swatch.setAttribute('aria-pressed', String(
           !userSettings.autoAccent &&
@@ -524,7 +534,7 @@
       updateSettings({ accent: event.target.value, autoAccent: false });
     });
     document.getElementById('settings-color-membership').addEventListener('click', () => {
-      updateSettings({ autoAccent: true, resolvedAccent: null, surface: 'white' });
+      updateSettings({ autoAccent: true, resolvedAccent: null });
     });
     document.querySelectorAll('.swatch[data-accent]').forEach((swatch) => {
       swatch.addEventListener('click', () => {
@@ -533,6 +543,11 @@
           surface: swatch.dataset.surface || 'white',
           autoAccent: false,
         });
+      });
+    });
+    document.querySelectorAll('.surface-btn[data-surface]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        updateSettings({ surface: btn.dataset.surface });
       });
     });
     document.getElementById('settings-bg-toggle').addEventListener('change', (event) => {
