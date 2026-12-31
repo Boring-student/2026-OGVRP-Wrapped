@@ -1246,7 +1246,9 @@ body.easter-egg-loading .circles {
   transition: opacity 0.45s ease, visibility 0.45s ease !important;
 }
 body.easter-egg-loading .easter-egg-flash,
-body.easter-egg-loading .easter-egg-hud {
+body.easter-egg-loading .easter-egg-hud,
+body.easter-egg-credit .circles,
+body.easter-egg-credit .easter-egg-flash {
   display: none !important;
 }
 body.reduce-motion *,

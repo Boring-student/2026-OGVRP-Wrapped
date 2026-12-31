@@ -1392,6 +1392,7 @@
     }
 
     function enterCreditStage() {
+      document.body.classList.add('easter-egg-credit');
       cleanupEasterEggShow();
       easterEggShowing = false;
       easterEggExiting = false;
@@ -1405,7 +1406,7 @@
       easterEggActive = false;
       easterEggShowing = false;
       easterEggExiting = false;
-      document.body.classList.remove('easter-egg');
+      document.body.classList.remove('easter-egg', 'easter-egg-credit');
       syncThemeColors();
     }
 
@@ -1415,7 +1416,7 @@
       clearTimeout(easterEggStartTimer);
       clearTimeout(easterEggStartDelayTimer);
       easterEggStartDelayTimer = 0;
-      document.body.classList.remove('easter-egg-loading', 'reduce-motion');
+      document.body.classList.remove('easter-egg-loading', 'reduce-motion', 'easter-egg-credit');
       document.body.classList.add('easter-egg');
       easterEggHud.hidden = false;
       easterEggLastVolume = 100;
@@ -1532,6 +1533,7 @@
       easterEggShowing = false;
       easterEggExiting = false;
       easterEggLastVolume = 100;
+      document.body.classList.remove('easter-egg-credit');
       document.body.classList.add('easter-egg-loading', 'reduce-motion');
       playerHost.innerHTML = '<div id="easter-egg-player"></div>';
 
@@ -1565,14 +1567,7 @@
             onStateChange: (event) => {
               if (!easterEggActive || easterEggExiting) return;
               if (event.data === YT.PlayerState.PLAYING) {
-                if (!easterEggShowing && !easterEggStartDelayTimer) {
-                  easterEggStartDelayTimer = setTimeout(() => {
-                    easterEggStartDelayTimer = 0;
-                    if (easterEggActive && !easterEggExiting && !easterEggShowing) {
-                      beginEasterEggShow();
-                    }
-                  }, 500);
-                }
+                if (!easterEggShowing) beginEasterEggShow();
               } else if (event.data === YT.PlayerState.ENDED && easterEggShowing) {
                 try { event.target.stopVideo(); } catch { /* ignore */ }
                 stopEasterEgg();
