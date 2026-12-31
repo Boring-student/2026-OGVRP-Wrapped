@@ -33,9 +33,9 @@ body {
   overflow: hidden;
   z-index: 0;
   pointer-events: none;
-  --glow-rgb-1: 224, 74, 53;
-  --glow-rgb-2: 239, 126, 90;
-  --glow-rgb-3: 224, 74, 53;
+  --glow-rgb-1: 254, 73, 52;
+  --glow-rgb-2: 254, 128, 113;
+  --glow-rgb-3: 254, 73, 52;
   transform: scale(1);
   opacity: 1;
   transform-origin: center center;
@@ -359,18 +359,19 @@ body {
 }
 
 .footer {
-  position: absolute;
+  position: relative;
   z-index: 1;
-  left: 0;
-  right: 0;
-  bottom: 1.25rem;
+  width: 100%;
+  max-width: 640px;
+  margin: 0.5rem auto 0;
   padding: 0 1rem;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: 0.35rem;
   font-size: 0.85rem;
+  line-height: 1.5;
+  text-align: center;
   color: var(--text-secondary);
 }
 .footer a {
@@ -389,12 +390,36 @@ body {
 .footer-sep {
   opacity: 0.6;
 }
+.footer-data {
+  margin: 0;
+  color: var(--text-secondary);
+}
+.footer-notice {
+  margin: 0;
+  max-width: 560px;
+  font-size: 0.68rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  opacity: 0.9;
+}
 
 /* ===== OGVRP Wrapped theme ===== */
 :root {
-  --ink: #222222;
-  --paper: #efefea;
-  --gv-red: #e04a35;
+  --white: #efefeb;
+  --black: #232323;
+  --ink: var(--black);
+  --paper: var(--white);
+  --gv-red: #fe4934;
+  --card-bg: var(--white);
+  --card-fg: var(--black);
+  --card-muted: #4a4a4a;
+  --card-inset-muted: #b5bac1;
+}
+:root[data-surface="black"] {
+  --card-bg: var(--black);
+  --card-fg: var(--white);
+  --card-muted: #b9b9b3;
+  --card-inset-muted: #5a5a55;
 }
 
 html { background-color: #1b1b1b; }
@@ -416,26 +441,38 @@ body {
 /* Personal Wrapped card */
 #stats {
   --accent: var(--gv-red);
-  --text-secondary: #4a4a4a;
+  --ink: var(--card-fg);
+  --paper: var(--card-bg);
+  --text-secondary: var(--card-muted);
   position: relative;
   overflow: hidden;
   padding: 1.75rem 1.25rem 4.5rem;
   color: var(--ink);
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image: url("card-paper.jpg");
+  background-position: center;
+  background-size: cover;
   border: none;
   border-radius: 8px;
   line-height: 1.3;
+}
+:root[data-surface="black"] #stats {
+  background-image:
+    linear-gradient(rgba(35, 35, 35, 0.97), rgba(35, 35, 35, 0.97)),
+    url("card-paper.jpg");
 }
 #stats:empty { display: none; }
 
 /* Big 26 bottom left, logo bottom right */
 #stats::before {
-  content: "26";
+  content: "";
   position: absolute;
-  left: 0.4rem;
-  bottom: 0.15rem;
-  font: italic 900 4.5rem/1 'Archivo', 'Arial Black', sans-serif;
-  color: var(--accent);
+  left: 0.45rem;
+  bottom: 0.25rem;
+  width: 88px;
+  height: 49px;
+  background: url("GVRP_Wrapped_26.png") center / contain no-repeat;
+  filter: hue-rotate(var(--logo-hue, 0deg)) saturate(var(--logo-saturate, 1));
 }
 #stats::after {
   content: "";
@@ -444,8 +481,9 @@ body {
   bottom: 1.15rem;
   width: 72px;
   height: 32px;
-  background: url("gvrp-mark.png") center / contain no-repeat;
-  filter: hue-rotate(var(--logo-hue, 0deg)) saturate(var(--logo-saturate, 1));
+  background-color: var(--accent);
+  -webkit-mask: url("greenville_logo_gvrp_2024.png.webp") center / contain no-repeat;
+  mask: url("greenville_logo_gvrp_2024.png.webp") center / contain no-repeat;
 }
 
 /* Personal stats */
@@ -538,7 +576,7 @@ body {
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #b5bac1;
+  color: var(--card-inset-muted);
 }
 #stats .ps-breakdown-list {
   list-style: none;
