@@ -31,6 +31,17 @@
     </button>
 
     <div id="stats"></div>
+
+    <div id="preview-panel" class="preview-panel">
+      <p class="preview-title">CSS Test Preview · Bypass sign in</p>
+      <div class="preview-buttons">
+        <button type="button" class="preview-btn" data-preview="elite">Elite</button>
+        <button type="button" class="preview-btn" data-preview="basic">Basic</button>
+        <button type="button" class="preview-btn" data-preview="booster">Nitro Booster</button>
+        <button type="button" class="preview-btn" data-preview="none">No membership</button>
+      </div>
+      <button type="button" id="preview-exit" class="preview-exit" hidden>Exit preview</button>
+    </div>
   </div>
 
   <footer class="footer">
@@ -294,6 +305,109 @@
 
       return rows.join('');
     }
+
+    // CSS test branch: bypass sign-in with mock user stats for each membership
+    const PREVIEW_BASE = {
+      stats: { message_count: 12450 },
+      message_rank: 17,
+      message_rank_total: 7778,
+      joined_at: '2024-06-15T00:00:00Z',
+      roblox_display_name: 'Da Xrk',
+      roblox_username: 'da_xrk',
+      discord_avatar_url: 'https://cdn.discordapp.com/embed/avatars/0.png',
+      ps_hours: {
+        username: 'da_xrk',
+        matched_by: 'username',
+        hours: 1484460,
+        actual_hours: '412:21:00',
+        rank: 8,
+        rank_total: 377,
+        total_shifts: 371,
+        departments: [
+          { name: 'SO', hours: 751380, shifts: 186 },
+          { name: 'DOT', hours: 56760, shifts: 17 },
+          { name: 'SP', hours: 385500, shifts: 96 },
+          { name: 'FD', hours: 290820, shifts: 72 },
+        ],
+      },
+    };
+
+    const PREVIEW_MEMBERSHIPS = {
+      elite: {
+        tier: 'elite',
+        role_name: 'Elite',
+        role_color: '#7329E3',
+        role_gradient: 'linear-gradient(60deg, #7329E3, #9B6FDE)',
+        is_booster: false,
+      },
+      basic: {
+        tier: 'basic',
+        role_name: 'Basic',
+        role_color: '#737477',
+        role_gradient: 'linear-gradient(60deg, #737477, #AFAEAF)',
+        is_booster: false,
+      },
+      booster: {
+        tier: 'none',
+        role_name: null,
+        role_color: null,
+        role_gradient: null,
+        is_booster: true,
+        booster_name: 'Nitro Booster',
+        booster_color: '#B950FF',
+        booster_gradient: 'linear-gradient(60deg, #B950FF, #EF7EFF)',
+        boosting_since: '2025-03-10T00:00:00Z',
+      },
+      none: {
+        tier: 'none',
+        role_name: null,
+        role_color: null,
+        role_gradient: null,
+        is_booster: false,
+      },
+    };
+
+    function startPreview(key) {
+      const membership = PREVIEW_MEMBERSHIPS[key];
+      if (!membership) return;
+
+      const data = { ...PREVIEW_BASE, ...membership };
+      currentStatsData = data;
+      document.getElementById('login').hidden = true;
+      document.getElementById('preview-exit').hidden = false;
+      document.getElementById('share-widget').hidden = false;
+      document.getElementById('share-status').textContent = '';
+      document.body.classList.add('has-stats');
+      document.querySelectorAll('.preview-btn').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.preview === key));
+      });
+
+      applyMembershipTheme(data.tier, data.is_booster);
+      document.getElementById('stats').innerHTML = renderProfile(data) + renderStats(data);
+    }
+
+    function exitPreview() {
+      currentStatsData = null;
+      document.getElementById('stats').textContent = '';
+      document.getElementById('login').hidden = false;
+      document.getElementById('preview-exit').hidden = true;
+      document.getElementById('share-widget').hidden = true;
+      document.getElementById('share-status').textContent = '';
+      document.body.classList.remove('has-stats');
+      document.querySelectorAll('.preview-btn').forEach((btn) => {
+        btn.removeAttribute('aria-pressed');
+      });
+      currentMembership = { tier: 'none', isBooster: false };
+      membershipLoaded = false;
+      const circles = document.querySelector('.circles');
+      if (circles) circles.dataset.tier = 'none';
+      syncThemeColors();
+    }
+
+    document.querySelectorAll('.preview-btn').forEach((btn) => {
+      btn.addEventListener('click', () => startPreview(btn.dataset.preview));
+    });
+    document.getElementById('preview-exit').addEventListener('click', exitPreview);
 
     // ─── Settings: UI color + background animation ───────────────────
     const SETTINGS_KEY = 'ogvrp-wrapped-settings';
@@ -990,7 +1104,9 @@
       if (!session) return;
 
       const loginBtn = document.getElementById('login');
+      const previewPanel = document.getElementById('preview-panel');
       loginBtn.hidden = true;
+      previewPanel.hidden = true;
 
       const providerToken =
         session.provider_token || sessionStorage.getItem('discord_provider_token');
@@ -1008,6 +1124,7 @@
         document.getElementById('share-widget').hidden = true;
         document.getElementById('share-status').textContent = '';
         loginBtn.hidden = false;
+        previewPanel.hidden = false;
         let body = data;
         try {
           if (!body && error.context?.body) {
@@ -1034,6 +1151,7 @@
         document.getElementById('share-widget').hidden = true;
         document.getElementById('share-status').textContent = '';
         loginBtn.hidden = false;
+        previewPanel.hidden = false;
         showStatsMessage(statsEl, 'Something went wrong.');
         return;
       }
