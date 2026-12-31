@@ -1353,8 +1353,8 @@
     document.getElementById('share-image').addEventListener('click', shareStatsImage);
 
     // ─── Konami code easter egg ──────────────────────────────────────
-    const EASTER_EGG_VIDEO_ID = 'gBVCX7MSEF8';
-    const EASTER_EGG_BPM = 190;
+    const EASTER_EGG_VIDEO_ID = 'xORdHtNWyY4';
+    const EASTER_EGG_BPM = 90;
     const KONAMI_CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
     let konamiProgress = 0;
     let ytApiPromise = null;
@@ -1421,7 +1421,7 @@
       warningEl.hidden = true;
       easterEggActive = true;
       document.body.classList.add('easter-egg');
-      easterEggHud.hidden = true;
+      easterEggHud.hidden = false;
       easterEggFallbackStart = performance.now();
 
       playerHost.innerHTML = '<div id="easter-egg-player"></div>';
@@ -1468,9 +1468,8 @@
         const beats = (t * EASTER_EGG_BPM) / 60;
         const beatPhase = beats - Math.floor(beats);
         const beatPulse = Math.pow(1 - beatPhase, 3);
-        const heavyPhase = (beats / 2) % 1;
-        const heavyPulse = Math.pow(1 - heavyPhase, 2.5);
-        const heavyIndex = Math.floor(beats / 2);
+        const heavyPulse = Math.pow(1 - beatPhase, 2.5);
+        const heavyIndex = Math.floor(beats);
         const isDownbeat = heavyIndex % 4 === 0;
         const downbeatPulse = isDownbeat ? heavyPulse : 0;
         const treble = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 4.2);
