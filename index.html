@@ -92,10 +92,19 @@
         <option value="off">Off</option>
       </select>
     </div>
-
-    <button type="button" id="share-image" class="settings-action">Share as image</button>
-    <p id="share-status" class="settings-status" aria-live="polite"></p>
   </div>
+
+  <div class="share-widget">
+    <span id="share-label" class="share-label">Share as image</span>
+    <button id="share-image" class="share-toggle" type="button" aria-label="Share as image" aria-describedby="share-label">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 16V4"/>
+        <path d="m7 9 5-5 5 5"/>
+        <path d="M5 14v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"/>
+      </svg>
+    </button>
+  </div>
+  <p id="share-status" class="share-status" aria-live="polite"></p>
 
   <script src="stats-reveal.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -847,7 +856,7 @@
       ctx.fillStyle = accent;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText('26', cardX + 2, cardY + cardH + 12);
+      ctx.fillText('26', cardX + 4, cardY + cardH - 18);
 
       if (markImg) {
         const markW = 72;
