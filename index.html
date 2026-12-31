@@ -438,7 +438,7 @@
       });
 
       applyMembershipTheme(data.tier, data.is_booster);
-      document.getElementById('stats').innerHTML = renderProfile(data) + renderStats(data);
+      document.getElementById('stats').innerHTML = `<div class="card-grain" aria-hidden="true"></div>${renderProfile(data)}${renderStats(data)}`;
     }
 
     function exitPreview() {
@@ -710,6 +710,18 @@
       tctx.globalCompositeOperation = 'source-in';
       tctx.fillStyle = color;
       tctx.fillRect(0, 0, canvas.width, canvas.height);
+      return canvas;
+    }
+
+    function invertCanvasImage(img) {
+      const canvas = document.createElement('canvas');
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ictx = canvas.getContext('2d');
+      ictx.drawImage(img, 0, 0);
+      ictx.globalCompositeOperation = 'difference';
+      ictx.fillStyle = '#ffffff';
+      ictx.fillRect(0, 0, canvas.width, canvas.height);
       return canvas;
     }
 
@@ -1039,7 +1051,8 @@
       if (cardPaperImg) {
         ctx.save();
         if (darkSurface) ctx.globalAlpha = 0.035;
-        drawImageCover(ctx, cardPaperImg, cardX, cardY, cardW, cardH);
+        const paperTexture = darkSurface ? invertCanvasImage(cardPaperImg) : cardPaperImg;
+        drawImageCover(ctx, paperTexture, cardX, cardY, cardW, cardH);
         ctx.restore();
       }
 
@@ -1345,7 +1358,7 @@
         : '<div class="notice">Session expired — <a href="#" id="relogin">log in with Discord again</a> to refresh this data.</div>';
 
       applyMembershipTheme(data.tier, data.is_booster);
-      statsEl.innerHTML = renderProfile(data) + renderStats(data) + notice;
+      statsEl.innerHTML = `<div class="card-grain" aria-hidden="true"></div>${renderProfile(data)}${renderStats(data)}${notice}`;
 
       const relogin = document.getElementById('relogin');
       if (relogin) {
