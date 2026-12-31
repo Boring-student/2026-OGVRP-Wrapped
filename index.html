@@ -1368,6 +1368,7 @@
 
     function cleanupEasterEggShow() {
       cancelAnimationFrame(easterEggRaf);
+      easterEggRaf = 0;
       clearTimeout(easterEggStartTimer);
       clearTimeout(easterEggStartDelayTimer);
       easterEggStartDelayTimer = 0;
@@ -1410,7 +1411,7 @@
       syncThemeColors();
     }
 
-    function beginEasterEggShow() {
+    function revealEasterEggShow() {
       if (!easterEggActive || easterEggExiting || easterEggShowing) return;
       easterEggShowing = true;
       clearTimeout(easterEggStartTimer);
@@ -1423,6 +1424,10 @@
       if (ytPlayer && typeof ytPlayer.setVolume === 'function') {
         try { ytPlayer.setVolume(100); } catch { /* ignore */ }
       }
+    }
+
+    function beginEasterEggShow() {
+      if (!easterEggActive || easterEggRaf) return;
 
       const circles = document.querySelector('.circles');
       const c1 = circles.querySelector('.circle1');
@@ -1438,20 +1443,21 @@
         const idx = Math.min(str.length - 1, Math.max(0, Math.floor(time * EASTER_EGG_ENERGY_FPS)));
         return energyMap[str.charCodeAt(idx)] / 63;
       };
+      const shapeEnergy = (value) => {
+        const shaped = Math.max(0, (value - 0.18) / 0.82);
+        return Math.pow(shaped, 1.35);
+      };
       let energyLow = 0;
       let energyMid = 0;
       let energyHigh = 0;
       let lastEnergyTime = performance.now();
       let lastPlaybackTime = 0;
-      const showStart = performance.now();
 
       const tick = (now) => {
         if (!easterEggActive) return;
         const fade = easterEggExiting
           ? Math.max(0, 1 - (now - easterEggExitStart) / EASTER_EGG_FADE_MS)
           : 1;
-        const introProgress = Math.min(1, Math.max(0, (now - showStart) / 500));
-        const intro = 1 - Math.pow(1 - introProgress, 3);
 
         let t = 0;
         if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
@@ -1473,18 +1479,18 @@
 
         const dt = Math.min(0.1, Math.max(0.001, (now - lastEnergyTime) / 1000));
         lastEnergyTime = now;
-        const lowTarget = sampleEnergy(EASTER_EGG_LOW_ENERGY, t);
-        const midTarget = sampleEnergy(EASTER_EGG_MID_ENERGY, t);
-        const highTarget = sampleEnergy(EASTER_EGG_HIGH_ENERGY, t);
-        energyLow = Math.max(lowTarget, energyLow * Math.pow(0.02, dt / 0.38));
-        energyMid = Math.max(midTarget, energyMid * Math.pow(0.02, dt / 0.24));
-        energyHigh = Math.max(highTarget, energyHigh * Math.pow(0.02, dt / 0.14));
+        const lowTarget = shapeEnergy(sampleEnergy(EASTER_EGG_LOW_ENERGY, t));
+        const midTarget = shapeEnergy(sampleEnergy(EASTER_EGG_MID_ENERGY, t));
+        const highTarget = shapeEnergy(sampleEnergy(EASTER_EGG_HIGH_ENERGY, t));
+        energyLow = Math.max(lowTarget, energyLow * Math.pow(0.02, dt / 0.45));
+        energyMid = Math.max(midTarget, energyMid * Math.pow(0.02, dt / 0.32));
+        energyHigh = Math.max(highTarget, energyHigh * Math.pow(0.02, dt / 0.18));
         const heavyPulse = energyLow;
         const beatPulse = energyMid;
         const treble = energyHigh;
         const downbeatPulse = energyLow * energyLow;
 
-        const hue = (accentHue + t * 45 + energyHigh * 50) % 360;
+        const hue = (accentHue + t * 45 + energyHigh * 35) % 360;
         const rgb1 = hslToRgb(hue, 1, 0.58);
         const rgb2 = hslToRgb((hue + 60) % 360, 1, 0.68);
         const rgb3 = hslToRgb((hue + 180) % 360, 1, 0.5);
@@ -1492,18 +1498,18 @@
         circles.style.setProperty('--glow-rgb-2', rgb2.join(', '));
         circles.style.setProperty('--glow-rgb-3', rgb3.join(', '));
 
-        const level = fade * intro;
+        const level = fade * (easterEggShowing ? 1 : 0);
         const breathe = 0.5 + 0.5 * Math.sin(t * 0.9);
-        c1.style.transform = `translate3d(${Math.sin(t * 0.7) * 7 * level}vw, ${Math.cos(t * 0.55) * 5 * level}vh, 0) scale(${1 + (0.05 + heavyPulse * 0.6 + downbeatPulse * 0.25) * level})`;
-        c1.style.opacity = ((0.5 + heavyPulse * 0.5) * level).toFixed(3);
-        c2.style.transform = `translate3d(${Math.cos(t * 0.62) * 8 * level}vw, ${Math.sin(t * 0.75) * 6 * level}vh, 0) scale(${1 + beatPulse * 0.5 * level})`;
-        c2.style.opacity = ((0.45 + beatPulse * 0.5) * level).toFixed(3);
-        c3.style.transform = `translate3d(${Math.sin(t * 0.45) * 6 * level}vw, ${Math.cos(t * 0.4) * 5 * level}vh, 0) scale(${1 + (beatPulse * 0.32 + treble * 0.16 + heavyPulse * 0.08) * level})`;
-        c3.style.opacity = ((0.4 + beatPulse * 0.35 + treble * 0.25) * level).toFixed(3);
-        circles.style.filter = `brightness(${(0.85 + (downbeatPulse * 1.25 + heavyPulse * 0.5 + beatPulse * 0.35 + breathe * 0.1) * level).toFixed(3)}) saturate(${(1 + 0.3 * level).toFixed(3)})`;
+        c1.style.transform = `translate3d(${Math.sin(t * 0.7) * 7 * level}vw, ${Math.cos(t * 0.55) * 5 * level}vh, 0) scale(${1 + (0.05 + heavyPulse * 0.45 + downbeatPulse * 0.2) * level})`;
+        c1.style.opacity = ((0.45 + heavyPulse * 0.45) * level).toFixed(3);
+        c2.style.transform = `translate3d(${Math.cos(t * 0.62) * 8 * level}vw, ${Math.sin(t * 0.75) * 6 * level}vh, 0) scale(${1 + beatPulse * 0.38 * level})`;
+        c2.style.opacity = ((0.4 + beatPulse * 0.4) * level).toFixed(3);
+        c3.style.transform = `translate3d(${Math.sin(t * 0.45) * 6 * level}vw, ${Math.cos(t * 0.4) * 5 * level}vh, 0) scale(${1 + (beatPulse * 0.25 + treble * 0.12 + heavyPulse * 0.06) * level})`;
+        c3.style.opacity = ((0.35 + beatPulse * 0.28 + treble * 0.18) * level).toFixed(3);
+        circles.style.filter = `brightness(${(0.85 + (downbeatPulse * 0.9 + heavyPulse * 0.35 + beatPulse * 0.25 + breathe * 0.08) * level).toFixed(3)}) saturate(${(1 + 0.3 * level).toFixed(3)})`;
 
         const flashRgb = hslToRgb((hue + 190) % 360, 1, 0.56);
-        const flashAlpha = Math.min(0.72, downbeatPulse * 0.58 + heavyPulse * 0.18) * level;
+        const flashAlpha = Math.min(0.55, downbeatPulse * 0.42 + heavyPulse * 0.15) * level;
         flashEl.style.background =
           `radial-gradient(circle at 50% 50%, rgba(${flashRgb.join(', ')}, ${flashAlpha.toFixed(3)}) 0%, ` +
           `rgba(${flashRgb.join(', ')}, ${(flashAlpha * 0.65).toFixed(3)}) 55%, ` +
@@ -1536,6 +1542,7 @@
       document.body.classList.remove('easter-egg-credit');
       document.body.classList.add('easter-egg-loading', 'reduce-motion');
       playerHost.innerHTML = '<div id="easter-egg-player"></div>';
+      beginEasterEggShow();
 
       easterEggStartTimer = setTimeout(() => {
         if (easterEggActive && !easterEggShowing) finishEasterEgg();
@@ -1567,7 +1574,7 @@
             onStateChange: (event) => {
               if (!easterEggActive || easterEggExiting) return;
               if (event.data === YT.PlayerState.PLAYING) {
-                if (!easterEggShowing) beginEasterEggShow();
+                revealEasterEggShow();
               } else if (event.data === YT.PlayerState.ENDED && easterEggShowing) {
                 try { event.target.stopVideo(); } catch { /* ignore */ }
                 stopEasterEgg();
