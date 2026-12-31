@@ -1069,6 +1069,129 @@ body {
   display: none;
 }
 
+/* Konami easter egg */
+.epilepsy-warning {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(4px);
+}
+.epilepsy-warning[hidden] { display: none; }
+.epilepsy-card {
+  width: min(480px, 100%);
+  padding: 1.5rem;
+  color: var(--text-primary);
+  background: #2b2d31;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  font-family: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  line-height: 1.55;
+  animation: settingsReveal 0.28s cubic-bezier(0.22, 0.7, 0.25, 1) both;
+}
+.epilepsy-card h2 {
+  margin: 0 0 0.65rem;
+  font-family: 'Unbounded', 'Arial Black', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #ffffff;
+}
+.epilepsy-card p {
+  margin: 0 0 1.1rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+.epilepsy-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.epilepsy-btn {
+  padding: 0.55rem 0.9rem;
+  color: var(--text-primary);
+  background: #1e1f22;
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.epilepsy-btn:hover { border-color: rgba(255, 255, 255, 0.4); }
+.epilepsy-btn-primary {
+  color: #ffffff;
+  background: var(--gv-red);
+  border-color: var(--gv-red);
+}
+.epilepsy-btn-primary:hover { filter: brightness(1.08); }
+.epilepsy-btn:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.easter-egg-hud {
+  position: fixed;
+  left: 1rem;
+  bottom: 1rem;
+  z-index: 200;
+  padding: 0.45rem 0.7rem;
+  color: #f2f3f5;
+  background: rgba(27, 27, 27, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 8px;
+  font-family: 'Archivo', Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+.easter-egg-hud[hidden] { display: none; }
+.easter-egg-player {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  z-index: -1;
+  width: 320px;
+  height: 180px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+body.easter-egg .circles {
+  opacity: 1 !important;
+  transform: scale(1) !important;
+  transition: none;
+}
+body.easter-egg .circle1,
+body.easter-egg .circle2,
+body.easter-egg .circle3 {
+  animation: none !important;
+  transition: none !important;
+  will-change: transform, opacity;
+}
+body.easter-egg .circle1 {
+  width: 52vmax;
+  height: 52vmax;
+  left: 8vw;
+  top: 6vh;
+}
+body.easter-egg .circle2 {
+  width: 44vmax;
+  height: 44vmax;
+  left: 42vw;
+  top: 18vh;
+}
+body.easter-egg .circle3 {
+  width: 74vmax;
+  height: 74vmax;
+  left: 18vw;
+  top: 22vh;
+}
+
 /* Mobile layout */
 @media (max-width: 560px) {
   body {
