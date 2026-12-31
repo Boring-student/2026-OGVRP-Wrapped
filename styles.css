@@ -1161,6 +1161,19 @@ body {
   font-weight: 600;
 }
 .easter-egg-hud[hidden] { display: none; }
+.easter-egg-hud:not([hidden]) {
+  animation: easterEggHudIn 0.5s cubic-bezier(0.22, 0.7, 0.25, 1) both;
+}
+@keyframes easterEggHudIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 .easter-egg-exit {
   padding: 0.28rem 0.55rem;
   color: #ffffff;
@@ -1285,7 +1298,9 @@ body.easter-egg .settings-toggle,
 body.easter-egg .settings-panel,
 body.easter-egg .share-widget,
 body.easter-egg .share-status,
-body.easter-egg .preview-panel,
+body.easter-egg .preview-panel {
+  display: none !important;
+}
 body.easter-egg-loading .container,
 body.easter-egg-loading .footer,
 body.easter-egg-loading .settings-toggle,
@@ -1293,7 +1308,12 @@ body.easter-egg-loading .settings-panel,
 body.easter-egg-loading .share-widget,
 body.easter-egg-loading .share-status,
 body.easter-egg-loading .preview-panel,
-body.easter-egg-loading .circles,
+body.easter-egg-loading .circles {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: opacity 0.45s ease, visibility 0.45s ease !important;
+}
 body.easter-egg-loading .easter-egg-flash,
 body.easter-egg-loading .easter-egg-hud {
   display: none !important;
