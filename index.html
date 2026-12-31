@@ -15,6 +15,8 @@
   </div>
 
   <div class="container">
+    <img class="hero" src="gvrp-logo.png" alt="GVRP 2026 Wrapped">
+
     <!-- Discord Sign-in Button (Blurple style per Discord Social SDK guidelines) -->
     <button id="login" class="discord-btn" aria-label="Sign in with Discord">
       <span class="discord-btn-text">Sign in with</span>
@@ -134,8 +136,8 @@
 
     function withRank(mainText, rank, total) {
       const rankText = formatRank(rank, total);
-      const rankHtml = rankText ? ` <span class="small-text">· ${escapeHtml(rankText)}</span>` : '';
-      return `${escapeHtml(mainText)}${rankHtml}`;
+      const rankHtml = rankText ? `<div class="stat-note">${escapeHtml(rankText)}</div>` : '';
+      return `<span class="stat-main">${escapeHtml(mainText)}</span>${rankHtml}`;
     }
 
     function renderProfile(data) {
@@ -170,7 +172,7 @@
       const msgHtml = msgCount === null
         ? 'n/a'
         : withRank(Number(msgCount).toLocaleString(), data.message_rank, data.message_rank_total);
-      rows.push(`<div class="stat-row"><span class="stat-label">Messages</span><span class="stat-value">${msgHtml}</span></div>`);
+      rows.push(`<div class="stat-row"><span class="stat-label">messages</span><span class="stat-value">${msgHtml}</span></div>`);
 
       // PS hours (matched via Roblox username/display name, with rank)
       let psHtml = 'n/a';
@@ -186,24 +188,25 @@
       }
       rows.push(`<div class="stat-row${psStacked ? ' stat-row-stacked' : ''}"><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span></div>`);
 
-      // Joined Server
+      // Joined Server (full width when it would otherwise sit alone)
       const joined = data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown';
-      rows.push(`<div class="stat-row"><span class="stat-label">Joined server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
-
-      // Membership
-      let membershipHtml = 'none';
-      if (data.tier && data.tier !== 'none' && data.role_name) {
-        membershipHtml = renderRoleIndicator(data.role_name, data.role_color, data.role_gradient);
-      }
-      rows.push(`<div class="stat-row"><span class="stat-label">Membership</span><span class="stat-value">${membershipHtml}</span></div>`);
+      const joinedWide = !data.is_booster;
+      rows.push(`<div class="stat-row${joinedWide ? ' stat-row-wide' : ''}"><span class="stat-label">joined the server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
 
       // Booster (only if true)
       if (data.is_booster) {
         const boosterName = data.booster_name || 'Nitro Booster';
         const boosterHtml = renderRoleIndicator(boosterName, data.booster_color || '#FF73FA', data.booster_gradient, '⚡ ');
         const since = data.boosting_since ? ` <span class="small-text">(since ${new Date(data.boosting_since).toLocaleDateString()})</span>` : '';
-        rows.push(`<div class="stat-row"><span class="stat-label">Booster</span><span class="stat-value">${boosterHtml}${since}</span></div>`);
+        rows.push(`<div class="stat-row stat-row-booster"><span class="stat-label">booster</span><span class="stat-value">${boosterHtml}${since}</span></div>`);
       }
+
+      // Membership (always the centered full-width row at the bottom)
+      let membershipHtml = 'none';
+      if (data.tier && data.tier !== 'none' && data.role_name) {
+        membershipHtml = renderRoleIndicator(data.role_name, data.role_color, data.role_gradient);
+      }
+      rows.push(`<div class="stat-row stat-row-wide stat-row-membership"><span class="stat-label">membership</span><span class="stat-value">${membershipHtml}</span></div>`);
 
       return rows.join('');
     }

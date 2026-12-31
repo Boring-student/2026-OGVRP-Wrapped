@@ -389,7 +389,6 @@ body {
   font-family: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
   background: url("site-bg.jpg") center / cover fixed #1b1b1b;
 }
-.circles { display: none; }
 .container { max-width: 640px; }
 
 .hero { display: block; width: min(100%, 460px); height: auto; margin: 0 auto; }
@@ -422,11 +421,11 @@ body {
 #stats::after {
   content: "";
   position: absolute;
-  right: 1rem;
-  bottom: 1rem;
-  width: 76px;
-  height: 36px;
-  background: url("gvrp-logo.png") center / contain no-repeat;
+  right: 1.25rem;
+  bottom: 1.15rem;
+  width: 72px;
+  height: 32px;
+  background: url("gvrp-mark.png") center / contain no-repeat;
 }
 
 /* Personal stats */
@@ -463,7 +462,12 @@ body {
   line-height: 1;
   color: var(--accent);
 }
+#stats .stat-main { display: block; }
 #stats .stat-row-stacked .stat-value { font-size: 1.4rem; font-weight: 900; }
+#stats .stat-row-booster .stat-value { font-size: 1.4rem; }
+#stats .stat-row-membership .stat-value { font-size: 2.2rem; }
+#stats .stat-row-wide { grid-column: 1 / -1; }
+#stats > .stat-row.stat-row-wide { grid-column: 1 / -1; }
 #stats .stat-label {
   color: var(--paper);
   background: var(--ink);
@@ -473,15 +477,13 @@ body {
 #stats .role-indicator { justify-content: center; }
 #stats .notice a { color: var(--ink); text-decoration: underline; }
 
-/* A lone last stat gets the full width */
-#stats > .stat-row:last-of-type:nth-of-type(even) { grid-column: 1 / -1; }
-
 @media (max-width: 360px) {
   #stats > .stat-row:not(.stat-row-stacked) { grid-column: 1 / -1; }
 }
 
 /* Rank under a stat, e.g. "#1 of 500" */
 #stats .stat-note { font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+#stats .stat-value .stat-note { margin-top: 0.35rem; }
 
 /* ===== CSS test branch: sign-in bypass preview ===== */
 .preview-panel {
