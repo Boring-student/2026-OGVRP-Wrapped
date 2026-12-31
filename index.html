@@ -164,6 +164,22 @@
       return `<div class="profile-header">${avatarHtml}<div class="profile-meta">${displayNameHtml}${usernameHtml}</div></div>`;
     }
 
+    function renderPSBreakdown(ps) {
+      const departments = Array.isArray(ps.departments) ? ps.departments : [];
+      if (!departments.length) return '';
+
+      const items = departments.map((dept) => `
+        <li>
+          <span class="ps-dept-name">${escapeHtml(dept.name)}</span>
+          <span class="ps-dept-value">${escapeHtml(formatHours(dept.hours))} · ${Number(dept.shifts || 0).toLocaleString()} shifts</span>
+        </li>`).join('');
+
+      return `<div class="ps-tooltip" id="ps-breakdown" role="tooltip">
+        <div class="ps-tooltip-title">PS hours by department</div>
+        <ul class="ps-tooltip-list">${items}</ul>
+      </div>`;
+    }
+
     function renderStats(data) {
       const rows = [];
 
@@ -174,24 +190,29 @@
         : withRank(Number(msgCount).toLocaleString(), data.message_rank, data.message_rank_total);
       rows.push(`<div class="stat-row"><span class="stat-label">messages in #general</span><span class="stat-value">${msgHtml}</span></div>`);
 
-      // PS hours (matched via Roblox username/display name, with rank)
-      let psHtml = 'n/a';
-      let psStacked = false;
+      // PS hours + total PS shifts (only when the user has PS stats)
       if (data.ps_hours) {
         const ps = data.ps_hours;
+        let psHtml = 'n/a';
+        let psStacked = false;
         if (Number(ps.hours) <= 0) {
           psStacked = true;
           psHtml = `<span class="stat-note">Either you're no longer in the Public Service department or you haven't clocked in for a shift in 2026.</span>`;
         } else {
           psHtml = withRank(formatHours(ps.hours), ps.rank, ps.rank_total);
         }
-      }
-      rows.push(`<div class="stat-row${psStacked ? ' stat-row-stacked' : ''}"><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span></div>`);
 
-      // Joined Server (full width when it would otherwise sit alone)
+        const breakdown = renderPSBreakdown(ps);
+        const describedBy = breakdown ? ' aria-describedby="ps-breakdown"' : '';
+        rows.push(`<div class="stat-row stat-row-ps${psStacked ? ' stat-row-stacked' : ''}" tabindex="0"${describedBy}><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span>${breakdown}</div>`);
+
+        const totalShifts = Number(ps.total_shifts || 0);
+        rows.push(`<div class="stat-row stat-row-shifts"><span class="stat-label">total PS shifts</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
+      }
+
+      // Joined Server
       const joined = data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown';
-      const joinedWide = !data.is_booster;
-      rows.push(`<div class="stat-row${joinedWide ? ' stat-row-wide' : ''}"><span class="stat-label">joined the server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
+      rows.push(`<div class="stat-row"><span class="stat-label">joined the server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
 
       // Booster (only if true)
       if (data.is_booster) {
@@ -200,7 +221,7 @@
         const since = data.boosting_since
           ? `<span class="small-text booster-since">(since ${new Date(data.boosting_since).toLocaleDateString()})</span>`
           : '';
-        rows.push(`<div class="stat-row stat-row-booster"><span class="stat-label">booster</span><span class="stat-value">${boosterHtml}${since}</span></div>`);
+        rows.push(`<div class="stat-row stat-row-wide stat-row-booster"><span class="stat-label">booster</span><span class="stat-value">${boosterHtml}${since}</span></div>`);
       }
 
       // Membership (always the centered full-width row at the bottom)
@@ -219,16 +240,23 @@
       message_rank: 17,
       message_rank_total: 7778,
       joined_at: '2024-06-15T00:00:00Z',
-      roblox_display_name: 'Jay',
-      roblox_username: 'TBNRjay1999',
+      roblox_display_name: 'Da Xrk',
+      roblox_username: 'da_xrk',
       discord_avatar_url: 'https://cdn.discordapp.com/embed/avatars/0.png',
       ps_hours: {
-        username: 'TBNRjay1999',
+        username: 'da_xrk',
         matched_by: 'username',
-        hours: 1234560,
-        actual_hours: '342:56:00',
+        hours: 1484460,
+        actual_hours: '412:21:00',
         rank: 8,
-        rank_total: 610,
+        rank_total: 377,
+        total_shifts: 371,
+        departments: [
+          { name: 'SO', hours: 751380, shifts: 186 },
+          { name: 'DOT', hours: 56760, shifts: 17 },
+          { name: 'SP', hours: 385500, shifts: 96 },
+          { name: 'FD', hours: 290820, shifts: 72 },
+        ],
       },
     };
 
