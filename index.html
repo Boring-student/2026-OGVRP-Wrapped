@@ -52,6 +52,7 @@
     <div class="circle2"></div>
     <div class="circle3"></div>
   </div>
+  <div id="easter-egg-flash" class="easter-egg-flash" aria-hidden="true"></div>
 
   <div class="container">
     <img class="hero" src="2026_GVRP_Wrapped.png" alt="GVRP 2026 Wrapped">
@@ -139,7 +140,7 @@
   <div id="epilepsy-warning" class="epilepsy-warning" role="dialog" aria-modal="true" aria-labelledby="epilepsy-title" aria-describedby="epilepsy-desc" hidden>
     <div class="epilepsy-card">
       <h2 id="epilepsy-title">Photosensitive epilepsy warning</h2>
-      <p id="epilepsy-desc">This easter egg plays music with a flashing background light show. Flashing lights and rhythmic visual effects may trigger seizures or discomfort in people with photosensitive epilepsy. Continue only if you understand and accept this risk.</p>
+      <p id="epilepsy-desc">This easter egg plays music with a full-screen flashing background light show. Flashing lights and rhythmic visual effects may trigger seizures or discomfort in people with photosensitive epilepsy. Continue only if you understand and accept this risk. Press Esc at any time to exit.</p>
       <div class="epilepsy-actions">
         <button id="epilepsy-cancel" class="epilepsy-btn" type="button">Cancel</button>
         <button id="epilepsy-consent" class="epilepsy-btn epilepsy-btn-primary" type="button">I understand, continue</button>
@@ -1306,7 +1307,7 @@
       warningEl.hidden = true;
       easterEggActive = true;
       document.body.classList.add('easter-egg');
-      easterEggHud.hidden = false;
+      easterEggHud.hidden = true;
       easterEggFallbackStart = performance.now();
 
       playerHost.innerHTML = '<div id="easter-egg-player"></div>';
@@ -1338,6 +1339,7 @@
       const c1 = circles.querySelector('.circle1');
       const c2 = circles.querySelector('.circle2');
       const c3 = circles.querySelector('.circle3');
+      const flashEl = document.getElementById('easter-egg-flash');
       const accentHue = rgbToHsl(getActiveAccent()).h;
 
       const tick = (now) => {
@@ -1352,10 +1354,15 @@
         const beats = (t * EASTER_EGG_BPM) / 60;
         const beatPhase = beats - Math.floor(beats);
         const beatPulse = Math.pow(1 - beatPhase, 3);
-        const eighthPulse = Math.pow(1 - ((beats * 2) % 1), 4);
-        const barPhase = (beats % 4) / 4;
+        const heavyPhase = (beats / 2) % 1;
+        const heavyPulse = Math.pow(1 - heavyPhase, 2.5);
+        const heavyIndex = Math.floor(beats / 2);
+        const isDownbeat = heavyIndex % 4 === 0;
+        const downbeatPulse = isDownbeat ? heavyPulse : 0;
+        const treble = 0.5 + 0.5 * Math.sin(t * Math.PI * 2 * 4.2);
+        const barPhase = (beats % 8) / 8;
 
-        const hue = (accentHue + t * 45 + Math.floor(beats / 4) * 35 + beatPulse * 20) % 360;
+        const hue = (accentHue + t * 45 + Math.floor(beats / 8) * 40 + downbeatPulse * 35) % 360;
         const rgb1 = hslToRgb(hue, 1, 0.58);
         const rgb2 = hslToRgb((hue + 60) % 360, 1, 0.68);
         const rgb3 = hslToRgb((hue + 180) % 360, 1, 0.5);
@@ -1364,13 +1371,20 @@
         circles.style.setProperty('--glow-rgb-3', rgb3.join(', '));
 
         const breathe = 0.5 + 0.5 * Math.sin(t * 0.9);
-        c1.style.transform = `translate3d(${Math.sin(t * 0.7) * 7}vw, ${Math.cos(t * 0.55) * 5}vh, 0) scale(${1.05 + beatPulse * 0.5})`;
-        c1.style.opacity = (0.55 + beatPulse * 0.45).toFixed(3);
-        c2.style.transform = `translate3d(${Math.cos(t * 0.62) * 8}vw, ${Math.sin(t * 0.75) * 6}vh, 0) scale(${1 + eighthPulse * 0.48})`;
-        c2.style.opacity = (0.45 + eighthPulse * 0.5).toFixed(3);
-        c3.style.transform = `translate3d(${Math.sin(t * 0.45) * 6}vw, ${Math.cos(t * 0.4) * 5}vh, 0) scale(${1 + beatPulse * 0.32 + barPhase * 0.08})`;
-        c3.style.opacity = (0.5 + beatPulse * 0.5).toFixed(3);
-        circles.style.filter = `brightness(${(0.9 + beatPulse + breathe * 0.1).toFixed(3)}) saturate(1.25)`;
+        c1.style.transform = `translate3d(${Math.sin(t * 0.7) * 7}vw, ${Math.cos(t * 0.55) * 5}vh, 0) scale(${1.05 + heavyPulse * 0.6 + downbeatPulse * 0.25})`;
+        c1.style.opacity = (0.5 + heavyPulse * 0.5).toFixed(3);
+        c2.style.transform = `translate3d(${Math.cos(t * 0.62) * 8}vw, ${Math.sin(t * 0.75) * 6}vh, 0) scale(${1 + beatPulse * 0.5})`;
+        c2.style.opacity = (0.45 + beatPulse * 0.5).toFixed(3);
+        c3.style.transform = `translate3d(${Math.sin(t * 0.45) * 6}vw, ${Math.cos(t * 0.4) * 5}vh, 0) scale(${1 + beatPulse * 0.32 + treble * 0.16 + barPhase * 0.08})`;
+        c3.style.opacity = (0.4 + beatPulse * 0.35 + treble * 0.25).toFixed(3);
+        circles.style.filter = `brightness(${(0.85 + downbeatPulse * 1.25 + heavyPulse * 0.5 + beatPulse * 0.35 + breathe * 0.1).toFixed(3)}) saturate(1.3)`;
+
+        const flashRgb = hslToRgb((hue + 190) % 360, 1, 0.56);
+        const flashAlpha = Math.min(0.72, downbeatPulse * 0.58 + heavyPulse * 0.18);
+        flashEl.style.background =
+          `radial-gradient(circle at 50% 50%, rgba(${flashRgb.join(', ')}, ${flashAlpha.toFixed(3)}) 0%, ` +
+          `rgba(${flashRgb.join(', ')}, ${(flashAlpha * 0.65).toFixed(3)}) 55%, ` +
+          `rgba(${flashRgb.join(', ')}, ${(flashAlpha * 0.15).toFixed(3)}) 100%)`;
 
         easterEggRaf = requestAnimationFrame(tick);
       };
@@ -1389,6 +1403,8 @@
         ytPlayer = null;
       }
       playerHost.innerHTML = '';
+      const flashEl = document.getElementById('easter-egg-flash');
+      flashEl.style.background = '';
       const circles = document.querySelector('.circles');
       circles.style.filter = '';
       circles.querySelectorAll('.circle1, .circle2, .circle3').forEach((el) => {
