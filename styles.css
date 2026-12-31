@@ -435,6 +435,10 @@ body {
   height: auto;
   margin: 0 auto;
   filter: hue-rotate(var(--logo-hue, 0deg)) saturate(var(--logo-saturate, 1));
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 .discord-btn { font-weight: 700; }
 
@@ -1072,8 +1076,7 @@ body {
   z-index: 200;
   display: flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.4rem 0.5rem 0.4rem 0.7rem;
+  padding: 0.35rem;
   color: #f2f3f5;
   background: rgba(27, 27, 27, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.18);
@@ -1096,6 +1099,63 @@ body {
 }
 .easter-egg-exit:hover { background: rgba(255, 255, 255, 0.2); }
 .easter-egg-exit:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+.siiva-credit {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(4px);
+}
+.siiva-credit[hidden] { display: none; }
+.siiva-card {
+  position: relative;
+  padding: 1rem;
+  background: #2b2d31;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  animation: settingsReveal 0.28s cubic-bezier(0.22, 0.7, 0.25, 1) both;
+}
+.siiva-credit-link {
+  display: block;
+  width: 128px;
+  height: 128px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.siiva-credit-link img {
+  display: block;
+  width: 128px;
+  height: 128px;
+  object-fit: cover;
+}
+.siiva-credit-close {
+  position: absolute;
+  top: -10px;
+  right: -10px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--text-secondary);
+  background: #2b2d31;
+  border: 1px solid var(--border-subtle);
+  border-radius: 50%;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.siiva-credit-close:hover {
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.siiva-credit-close:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }

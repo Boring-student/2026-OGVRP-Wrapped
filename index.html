@@ -140,7 +140,7 @@
   <div id="epilepsy-warning" class="epilepsy-warning" role="dialog" aria-modal="true" aria-labelledby="epilepsy-title" aria-describedby="epilepsy-desc" hidden>
     <div class="epilepsy-card">
       <h2 id="epilepsy-title">Photosensitive epilepsy warning</h2>
-      <p id="epilepsy-desc">This easter egg plays music with a full-screen flashing background light show. Flashing lights and rhythmic visual effects may trigger seizures or discomfort in people with photosensitive epilepsy. Continue only if you understand and accept this risk. Press Esc at any time to exit.</p>
+      <p id="epilepsy-desc">This easter egg plays music with a full-screen flashing background light show. Flashing lights and rhythmic visual effects may trigger seizures or discomfort in people with photosensitive epilepsy. Continue only if you understand and accept this risk. You can leave at any time with the Exit button.</p>
       <div class="epilepsy-actions">
         <button id="epilepsy-cancel" class="epilepsy-btn" type="button">Cancel</button>
         <button id="epilepsy-consent" class="epilepsy-btn epilepsy-btn-primary" type="button">I understand, continue</button>
@@ -148,10 +148,17 @@
     </div>
   </div>
   <div id="easter-egg-hud" class="easter-egg-hud" hidden>
-    <span id="easter-egg-hud-text">Press Esc to exit</span>
     <button id="easter-egg-exit" class="easter-egg-exit" type="button">Exit</button>
   </div>
   <div id="easter-egg-player-host" class="easter-egg-player" aria-hidden="true"></div>
+  <div id="siiva-credit" class="siiva-credit" role="dialog" aria-modal="true" aria-label="Music credit" hidden>
+    <div class="siiva-card">
+      <button id="siiva-credit-close" class="siiva-credit-close" type="button" aria-label="Close">×</button>
+      <a class="siiva-credit-link" href="https://www.youtube.com/@SiivaGunner" target="_blank" rel="noopener noreferrer">
+        <img src="siivagunner.jpg" width="128" height="128" alt="SiIvaGunner">
+      </a>
+    </div>
+  </div>
 
   <script src="stats-reveal.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1241,13 +1248,15 @@
 
     document.getElementById('share-image').addEventListener('click', shareStatsImage);
 
-    // ─── Konami code easter egg ──────────────────────────────────────
+    // ─── Logo-tap easter egg ─────────────────────────────────────────
     const EASTER_EGG_VIDEO_ID = 'xORdHtNWyY4';
     const EASTER_EGG_BPM = 90;
     const EASTER_EGG_FADE_MS = 900;
     const EASTER_EGG_START_TIMEOUT_MS = 10000;
-    const KONAMI_CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
-    let konamiProgress = 0;
+    const LOGO_TAPS_NEEDED = 5;
+    const LOGO_TAP_RESET_MS = 2500;
+    let logoTapCount = 0;
+    let logoTapTimer = 0;
     let ytApiPromise = null;
     let ytPlayer = null;
     let easterEggActive = false;
@@ -1260,8 +1269,8 @@
 
     const warningEl = document.getElementById('epilepsy-warning');
     const easterEggHud = document.getElementById('easter-egg-hud');
-    const easterEggHudText = document.getElementById('easter-egg-hud-text');
     const playerHost = document.getElementById('easter-egg-player-host');
+    const siivaCreditEl = document.getElementById('siiva-credit');
 
     function loadYouTubeApi() {
       if (window.YT && window.YT.Player) return Promise.resolve();
@@ -1289,7 +1298,17 @@
 
     function closeEasterEggWarning() {
       warningEl.hidden = true;
-      konamiProgress = 0;
+      logoTapCount = 0;
+      clearTimeout(logoTapTimer);
+    }
+
+    function showSiivaCredit() {
+      siivaCreditEl.hidden = false;
+      document.getElementById('siiva-credit-close').focus();
+    }
+
+    function closeSiivaCredit() {
+      siivaCreditEl.hidden = true;
     }
 
     function hslToRgb(h, s, l) {
@@ -1313,7 +1332,7 @@
       ];
     }
 
-    function finishEasterEgg() {
+    function finishEasterEgg(showCredit = false) {
       cancelAnimationFrame(easterEggRaf);
       clearTimeout(easterEggStartTimer);
       easterEggActive = false;
@@ -1321,7 +1340,6 @@
       easterEggExiting = false;
       document.body.classList.remove('easter-egg');
       easterEggHud.hidden = true;
-      easterEggHudText.textContent = 'Press Esc to exit';
       if (ytPlayer) {
         try { ytPlayer.setVolume(0); } catch { /* ignore */ }
         try { ytPlayer.stopVideo(); } catch { /* ignore */ }
@@ -1339,13 +1357,13 @@
         el.style.opacity = '';
       });
       syncThemeColors();
+      if (showCredit) showSiivaCredit();
     }
 
     function beginEasterEggShow() {
       if (!easterEggActive || easterEggExiting || easterEggShowing) return;
       easterEggShowing = true;
       clearTimeout(easterEggStartTimer);
-      easterEggHudText.textContent = 'Press Esc to exit';
       easterEggLastVolume = 100;
       if (ytPlayer && typeof ytPlayer.setVolume === 'function') {
         try { ytPlayer.setVolume(100); } catch { /* ignore */ }
@@ -1412,7 +1430,7 @@
             easterEggLastVolume = volume;
           }
           if (fade <= 0.001) {
-            finishEasterEgg();
+            finishEasterEgg(true);
             return;
           }
         }
@@ -1430,7 +1448,6 @@
       easterEggExiting = false;
       document.body.classList.add('easter-egg');
       easterEggHud.hidden = false;
-      easterEggHudText.textContent = 'Loading music…';
       easterEggLastVolume = 100;
       playerHost.innerHTML = '<div id="easter-egg-player"></div>';
 
@@ -1493,29 +1510,25 @@
     warningEl.addEventListener('click', (event) => {
       if (event.target === warningEl) closeEasterEggWarning();
     });
-    document.addEventListener('keydown', (event) => {
-      if (!warningEl.hidden) {
-        if (event.key === 'Escape') closeEasterEggWarning();
-        return;
-      }
-      if (easterEggActive) {
-        if (event.key === 'Escape') stopEasterEgg();
-        return;
-      }
-      const target = event.target;
-      const tag = target && target.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
-      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-      if (key === KONAMI_CODE[konamiProgress]) {
-        konamiProgress++;
-        if (konamiProgress === KONAMI_CODE.length) {
-          konamiProgress = 0;
-          openEasterEggWarning();
-        }
-      } else {
-        konamiProgress = key === KONAMI_CODE[0] ? 1 : 0;
-      }
+    document.getElementById('siiva-credit-close').addEventListener('click', closeSiivaCredit);
+    siivaCreditEl.addEventListener('click', (event) => {
+      if (event.target === siivaCreditEl) closeSiivaCredit();
     });
+
+    const heroLogo = document.querySelector('.hero');
+    if (heroLogo) {
+      heroLogo.addEventListener('click', () => {
+        if (easterEggActive || easterEggExiting || !warningEl.hidden) return;
+        logoTapCount++;
+        clearTimeout(logoTapTimer);
+        if (logoTapCount >= LOGO_TAPS_NEEDED) {
+          logoTapCount = 0;
+          openEasterEggWarning();
+          return;
+        }
+        logoTapTimer = setTimeout(() => { logoTapCount = 0; }, LOGO_TAP_RESET_MS);
+      });
+    }
 
     function showStatsMessage(statsEl, message) {
       statsEl.innerHTML = `<div class="stats-message">${escapeHtml(message)}</div>`;
