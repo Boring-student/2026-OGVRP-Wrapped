@@ -396,8 +396,11 @@ body {
   width: min(100%, 460px);
   height: auto;
   margin: 0 auto;
-  filter: hue-rotate(var(--logo-hue, 0deg));
+  filter: none;
   transition: filter 0.2s ease;
+}
+body.has-stats .hero {
+  filter: hue-rotate(var(--logo-hue, 0deg));
 }
 .discord-btn { font-weight: 700; }
 

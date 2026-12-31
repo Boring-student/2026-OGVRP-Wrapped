@@ -361,6 +361,7 @@
       document.getElementById('preview-exit').hidden = false;
       document.getElementById('share-widget').hidden = false;
       document.getElementById('share-status').textContent = '';
+      document.body.classList.add('has-stats');
       document.querySelectorAll('.preview-btn').forEach((btn) => {
         btn.setAttribute('aria-pressed', String(btn.dataset.preview === key));
       });
@@ -376,6 +377,7 @@
       document.getElementById('preview-exit').hidden = true;
       document.getElementById('share-widget').hidden = true;
       document.getElementById('share-status').textContent = '';
+      document.body.classList.remove('has-stats');
       document.querySelectorAll('.preview-btn').forEach((btn) => {
         btn.removeAttribute('aria-pressed');
       });
@@ -974,6 +976,7 @@
 
       if (error) {
         currentStatsData = null;
+        document.body.classList.remove('has-stats');
         document.getElementById('share-widget').hidden = true;
         document.getElementById('share-status').textContent = '';
         loginBtn.hidden = false;
@@ -1000,6 +1003,7 @@
 
       if (!data) {
         currentStatsData = null;
+        document.body.classList.remove('has-stats');
         document.getElementById('share-widget').hidden = true;
         document.getElementById('share-status').textContent = '';
         loginBtn.hidden = false;
@@ -1009,6 +1013,7 @@
       }
 
       currentStatsData = data;
+      document.body.classList.add('has-stats');
       document.getElementById('share-widget').hidden = false;
       document.getElementById('share-status').textContent = '';
 
