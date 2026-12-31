@@ -1161,10 +1161,36 @@ body {
   opacity: 0;
   pointer-events: none;
 }
+body.easter-egg {
+  overflow: hidden;
+}
+body.easter-egg .container,
+body.easter-egg .footer,
+body.easter-egg .settings-toggle,
+body.easter-egg .settings-panel,
+body.easter-egg .share-widget,
+body.easter-egg .share-status,
+body.easter-egg .easter-egg-hud,
+body.easter-egg .preview-panel {
+  display: none !important;
+}
+.easter-egg-flash {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+body.easter-egg .easter-egg-flash {
+  display: block;
+}
 body.easter-egg .circles {
+  z-index: 1;
   opacity: 1 !important;
   transform: scale(1) !important;
   transition: none;
+  mix-blend-mode: screen;
 }
 body.easter-egg .circle1,
 body.easter-egg .circle2,
