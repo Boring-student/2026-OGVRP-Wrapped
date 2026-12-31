@@ -777,7 +777,7 @@ body {
 }
 .settings-panel.is-closing {
   pointer-events: none;
-  animation: settingsHide 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+  animation: settingsHide 0.28s cubic-bezier(0.22, 0.7, 0.25, 1) both;
 }
 @keyframes settingsHide {
   from {
