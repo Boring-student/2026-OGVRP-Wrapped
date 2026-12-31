@@ -762,7 +762,8 @@ body.has-stats .hero {
   flex-direction: column;
   gap: 0.4rem;
 }
-.settings-field > label {
+.settings-field > label,
+.settings-switch-label {
   font-size: 0.78rem;
   font-weight: 700;
   color: var(--text-secondary);
@@ -806,43 +807,54 @@ body.has-stats .hero {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
-.settings-auto {
-  align-self: flex-start;
-  padding: 0.35rem 0.65rem;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  background: transparent;
-  border: 1px solid var(--border-subtle);
-  border-radius: 999px;
+.settings-switch-row {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 42px;
+  height: 24px;
+  flex-shrink: 0;
   cursor: pointer;
-  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
 }
-.settings-auto:hover {
-  color: var(--text-primary);
-  border-color: var(--text-secondary);
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
 }
-.settings-auto[aria-pressed="true"] {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--gv-red);
-}
-.settings-auto:focus-visible {
-  outline: 2px solid #ffffff;
-  outline-offset: 2px;
-}
-.settings-select {
-  width: 100%;
-  padding: 0.5rem 0.6rem;
-  font-family: inherit;
-  font-size: 0.9rem;
-  color: var(--text-primary);
+.switch-slider {
+  position: absolute;
+  inset: 0;
   background: #1e1f22;
   border: 1px solid var(--border-subtle);
-  border-radius: 6px;
+  border-radius: 999px;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
-.settings-select:focus-visible {
+.switch-slider::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  transform: translateY(-50%);
+  transition: transform 0.15s ease;
+}
+.switch input:checked + .switch-slider {
+  background: var(--gv-red);
+  border-color: var(--gv-red);
+}
+.switch input:checked + .switch-slider::before {
+  transform: translate(18px, -50%);
+}
+.switch input:focus-visible + .switch-slider {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
