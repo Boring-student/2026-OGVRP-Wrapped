@@ -405,10 +405,6 @@ body {
   width: min(100%, 460px);
   height: auto;
   margin: 0 auto;
-  filter: none;
-  transition: filter 0.2s ease;
-}
-body.has-stats .hero {
   filter: hue-rotate(var(--logo-hue, 0deg)) saturate(var(--logo-saturate, 1));
 }
 .discord-btn { font-weight: 700; }
@@ -446,7 +442,6 @@ body.has-stats .hero {
   height: 32px;
   background: url("gvrp-mark.png") center / contain no-repeat;
   filter: hue-rotate(var(--logo-hue, 0deg)) saturate(var(--logo-saturate, 1));
-  transition: filter 0.2s ease;
 }
 
 /* Personal stats */
