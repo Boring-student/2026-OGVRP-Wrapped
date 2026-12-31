@@ -1249,6 +1249,21 @@ body {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
 }
+.page-fade {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  background: #1b1b1b;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.page-fade.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 .easter-egg-player {
   position: fixed;
   left: 0;
