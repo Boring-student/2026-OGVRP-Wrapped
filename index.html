@@ -172,7 +172,7 @@
       const msgHtml = msgCount === null
         ? 'n/a'
         : withRank(Number(msgCount).toLocaleString(), data.message_rank, data.message_rank_total);
-      rows.push(`<div class="stat-row"><span class="stat-label">messages</span><span class="stat-value">${msgHtml}</span></div>`);
+      rows.push(`<div class="stat-row"><span class="stat-label">messages in #general</span><span class="stat-value">${msgHtml}</span></div>`);
 
       // PS hours (matched via Roblox username/display name, with rank)
       let psHtml = 'n/a';
