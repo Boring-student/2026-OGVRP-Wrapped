@@ -1270,6 +1270,7 @@
     let ytPlayer = null;
     let easterEggActive = false;
     let easterEggShowing = false;
+    let easterEggPlayStarted = false;
     let easterEggExiting = false;
     let easterEggExitStart = 0;
     let easterEggRaf = 0;
@@ -1444,7 +1445,7 @@
         return energyMap[str.charCodeAt(idx)] / 63;
       };
       const shapeEnergy = (value) => {
-        const shaped = Math.max(0, (value - 0.18) / 0.82);
+        const shaped = Math.max(0, (value - 0.15) / 0.85);
         return Math.pow(shaped, 1.35);
       };
       let energyLow = 0;
@@ -1537,6 +1538,7 @@
       warningEl.hidden = true;
       easterEggActive = true;
       easterEggShowing = false;
+      easterEggPlayStarted = false;
       easterEggExiting = false;
       easterEggLastVolume = 100;
       document.body.classList.remove('easter-egg-credit');
@@ -1545,7 +1547,7 @@
       beginEasterEggShow();
 
       easterEggStartTimer = setTimeout(() => {
-        if (easterEggActive && !easterEggShowing) finishEasterEgg();
+        if (easterEggActive && !easterEggPlayStarted) finishEasterEgg();
       }, EASTER_EGG_START_TIMEOUT_MS);
 
       loadYouTubeApi().then(() => {
@@ -1566,6 +1568,7 @@
           events: {
             onReady: (event) => {
               if (!easterEggActive) return;
+              revealEasterEggShow();
               try {
                 event.target.setVolume(100);
                 event.target.playVideo();
@@ -1574,6 +1577,8 @@
             onStateChange: (event) => {
               if (!easterEggActive || easterEggExiting) return;
               if (event.data === YT.PlayerState.PLAYING) {
+                easterEggPlayStarted = true;
+                clearTimeout(easterEggStartTimer);
                 revealEasterEggShow();
               } else if (event.data === YT.PlayerState.ENDED && easterEggShowing) {
                 try { event.target.stopVideo(); } catch { /* ignore */ }
@@ -1581,12 +1586,12 @@
               }
             },
             onError: () => {
-              if (easterEggActive && !easterEggShowing) finishEasterEgg();
+              if (easterEggActive && !easterEggPlayStarted) finishEasterEgg();
             },
           },
         });
       }).catch(() => {
-        if (easterEggActive && !easterEggShowing) finishEasterEgg();
+        if (easterEggActive && !easterEggPlayStarted) finishEasterEgg();
       });
     }
 
