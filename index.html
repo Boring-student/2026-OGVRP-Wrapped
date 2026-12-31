@@ -136,6 +136,19 @@
   </div>
   <p id="share-status" class="share-status" aria-live="polite"></p>
 
+  <div id="epilepsy-warning" class="epilepsy-warning" role="dialog" aria-modal="true" aria-labelledby="epilepsy-title" aria-describedby="epilepsy-desc" hidden>
+    <div class="epilepsy-card">
+      <h2 id="epilepsy-title">Photosensitive epilepsy warning</h2>
+      <p id="epilepsy-desc">This easter egg plays music with a flashing background light show. Flashing lights and rhythmic visual effects may trigger seizures or discomfort in people with photosensitive epilepsy. Continue only if you understand and accept this risk.</p>
+      <div class="epilepsy-actions">
+        <button id="epilepsy-cancel" class="epilepsy-btn" type="button">Cancel</button>
+        <button id="epilepsy-consent" class="epilepsy-btn epilepsy-btn-primary" type="button">I understand, continue</button>
+      </div>
+    </div>
+  </div>
+  <div id="easter-egg-hud" class="easter-egg-hud" hidden>Easter egg active · Press Esc to exit</div>
+  <div id="easter-egg-player-host" class="easter-egg-player" aria-hidden="true"></div>
+
   <script src="stats-reveal.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -1223,6 +1236,196 @@
     }
 
     document.getElementById('share-image').addEventListener('click', shareStatsImage);
+
+    // ─── Konami code easter egg ──────────────────────────────────────
+    const EASTER_EGG_VIDEO_ID = 'gBVCX7MSEF8';
+    const EASTER_EGG_BPM = 190;
+    const KONAMI_CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+    let konamiProgress = 0;
+    let ytApiPromise = null;
+    let ytPlayer = null;
+    let easterEggActive = false;
+    let easterEggRaf = 0;
+    let easterEggFallbackStart = 0;
+
+    const warningEl = document.getElementById('epilepsy-warning');
+    const easterEggHud = document.getElementById('easter-egg-hud');
+    const playerHost = document.getElementById('easter-egg-player-host');
+
+    function loadYouTubeApi() {
+      if (window.YT && window.YT.Player) return Promise.resolve();
+      if (ytApiPromise) return ytApiPromise;
+      ytApiPromise = new Promise((resolve) => {
+        const prevReady = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+          if (typeof prevReady === 'function') prevReady();
+          resolve();
+        };
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        document.head.appendChild(tag);
+      });
+      return ytApiPromise;
+    }
+
+    function openEasterEggWarning() {
+      if (easterEggActive) return;
+      loadYouTubeApi();
+      warningEl.hidden = false;
+      document.getElementById('epilepsy-consent').focus();
+    }
+
+    function closeEasterEggWarning() {
+      warningEl.hidden = true;
+      konamiProgress = 0;
+    }
+
+    function hslToRgb(h, s, l) {
+      h = ((h % 360) + 360) % 360;
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+      const m = l - c / 2;
+      let r = 0;
+      let g = 0;
+      let b = 0;
+      if (h < 60) { r = c; g = x; }
+      else if (h < 120) { r = x; g = c; }
+      else if (h < 180) { g = c; b = x; }
+      else if (h < 240) { g = x; b = c; }
+      else if (h < 300) { r = x; b = c; }
+      else { r = c; b = x; }
+      return [
+        Math.round((r + m) * 255),
+        Math.round((g + m) * 255),
+        Math.round((b + m) * 255),
+      ];
+    }
+
+    function startEasterEgg() {
+      warningEl.hidden = true;
+      easterEggActive = true;
+      document.body.classList.add('easter-egg');
+      easterEggHud.hidden = false;
+      easterEggFallbackStart = performance.now();
+
+      playerHost.innerHTML = '<div id="easter-egg-player"></div>';
+      loadYouTubeApi().then(() => {
+        if (!easterEggActive || ytPlayer) return;
+        ytPlayer = new YT.Player('easter-egg-player', {
+          width: 320,
+          height: 180,
+          videoId: EASTER_EGG_VIDEO_ID,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            loop: 1,
+            playlist: EASTER_EGG_VIDEO_ID,
+            playsinline: 1,
+            rel: 0,
+            modestbranding: 1,
+            iv_load_policy: 3,
+          },
+          events: {
+            onReady: (event) => {
+              if (easterEggActive) event.target.playVideo();
+            },
+          },
+        });
+      }).catch(() => { /* ignore music load failure */ });
+
+      const circles = document.querySelector('.circles');
+      const c1 = circles.querySelector('.circle1');
+      const c2 = circles.querySelector('.circle2');
+      const c3 = circles.querySelector('.circle3');
+      const accentHue = rgbToHsl(getActiveAccent()).h;
+
+      const tick = (now) => {
+        if (!easterEggActive) return;
+        let t = null;
+        if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
+          const ct = ytPlayer.getCurrentTime();
+          if (typeof ct === 'number' && ct > 0) t = ct;
+        }
+        if (t === null) t = (now - easterEggFallbackStart) / 1000;
+
+        const beats = (t * EASTER_EGG_BPM) / 60;
+        const beatPhase = beats - Math.floor(beats);
+        const beatPulse = Math.pow(1 - beatPhase, 3);
+        const eighthPulse = Math.pow(1 - ((beats * 2) % 1), 4);
+        const barPhase = (beats % 4) / 4;
+
+        const hue = (accentHue + t * 45 + Math.floor(beats / 4) * 35 + beatPulse * 20) % 360;
+        const rgb1 = hslToRgb(hue, 1, 0.58);
+        const rgb2 = hslToRgb((hue + 60) % 360, 1, 0.68);
+        const rgb3 = hslToRgb((hue + 180) % 360, 1, 0.5);
+        circles.style.setProperty('--glow-rgb-1', rgb1.join(', '));
+        circles.style.setProperty('--glow-rgb-2', rgb2.join(', '));
+        circles.style.setProperty('--glow-rgb-3', rgb3.join(', '));
+
+        const breathe = 0.5 + 0.5 * Math.sin(t * 0.9);
+        c1.style.transform = `translate3d(${Math.sin(t * 0.7) * 7}vw, ${Math.cos(t * 0.55) * 5}vh, 0) scale(${1.05 + beatPulse * 0.5})`;
+        c1.style.opacity = (0.55 + beatPulse * 0.45).toFixed(3);
+        c2.style.transform = `translate3d(${Math.cos(t * 0.62) * 8}vw, ${Math.sin(t * 0.75) * 6}vh, 0) scale(${1 + eighthPulse * 0.48})`;
+        c2.style.opacity = (0.45 + eighthPulse * 0.5).toFixed(3);
+        c3.style.transform = `translate3d(${Math.sin(t * 0.45) * 6}vw, ${Math.cos(t * 0.4) * 5}vh, 0) scale(${1 + beatPulse * 0.32 + barPhase * 0.08})`;
+        c3.style.opacity = (0.5 + beatPulse * 0.5).toFixed(3);
+        circles.style.filter = `brightness(${(0.9 + beatPulse + breathe * 0.1).toFixed(3)}) saturate(1.25)`;
+
+        easterEggRaf = requestAnimationFrame(tick);
+      };
+      easterEggRaf = requestAnimationFrame(tick);
+    }
+
+    function stopEasterEgg() {
+      if (!easterEggActive) return;
+      easterEggActive = false;
+      cancelAnimationFrame(easterEggRaf);
+      document.body.classList.remove('easter-egg');
+      easterEggHud.hidden = true;
+      if (ytPlayer) {
+        try { ytPlayer.stopVideo(); } catch { /* ignore */ }
+        try { ytPlayer.destroy(); } catch { /* ignore */ }
+        ytPlayer = null;
+      }
+      playerHost.innerHTML = '';
+      const circles = document.querySelector('.circles');
+      circles.style.filter = '';
+      circles.querySelectorAll('.circle1, .circle2, .circle3').forEach((el) => {
+        el.style.transform = '';
+        el.style.opacity = '';
+      });
+      syncThemeColors();
+    }
+
+    document.getElementById('epilepsy-cancel').addEventListener('click', closeEasterEggWarning);
+    document.getElementById('epilepsy-consent').addEventListener('click', startEasterEgg);
+    warningEl.addEventListener('click', (event) => {
+      if (event.target === warningEl) closeEasterEggWarning();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (!warningEl.hidden) {
+        if (event.key === 'Escape') closeEasterEggWarning();
+        return;
+      }
+      if (easterEggActive) {
+        if (event.key === 'Escape') stopEasterEgg();
+        return;
+      }
+      const target = event.target;
+      const tag = target && target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (target && target.isContentEditable)) return;
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      if (key === KONAMI_CODE[konamiProgress]) {
+        konamiProgress++;
+        if (konamiProgress === KONAMI_CODE.length) {
+          konamiProgress = 0;
+          openEasterEggWarning();
+        }
+      } else {
+        konamiProgress = key === KONAMI_CODE[0] ? 1 : 0;
+      }
+    });
 
     function showStatsMessage(statsEl, message) {
       statsEl.innerHTML = `<div class="stats-message">${escapeHtml(message)}</div>`;
