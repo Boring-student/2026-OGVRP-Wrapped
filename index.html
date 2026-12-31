@@ -197,7 +197,9 @@
       if (data.is_booster) {
         const boosterName = data.booster_name || 'Nitro Booster';
         const boosterHtml = renderRoleIndicator(boosterName, data.booster_color || '#FF73FA', data.booster_gradient, '⚡ ');
-        const since = data.boosting_since ? ` <span class="small-text">(since ${new Date(data.boosting_since).toLocaleDateString()})</span>` : '';
+        const since = data.boosting_since
+          ? `<span class="small-text booster-since">(since ${new Date(data.boosting_since).toLocaleDateString()})</span>`
+          : '';
         rows.push(`<div class="stat-row stat-row-booster"><span class="stat-label">booster</span><span class="stat-value">${boosterHtml}${since}</span></div>`);
       }
 
