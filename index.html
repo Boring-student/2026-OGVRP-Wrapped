@@ -59,6 +59,7 @@
       <div class="settings-color-row">
         <input type="color" id="settings-accent" value="#e04a35" aria-label="UI color">
         <div class="settings-swatches" role="group" aria-label="Color presets">
+          <button type="button" class="swatch swatch-membership" id="settings-color-membership" style="background:linear-gradient(135deg,#e04a35,#7329E3,#737477,#B950FF)" aria-label="Use membership color" title="Use membership color"></button>
           <button type="button" class="swatch" data-accent="#e04a35" style="background:#e04a35" aria-label="Wrapped red"></button>
           <button type="button" class="swatch" data-accent="#5865F2" style="background:#5865F2" aria-label="Blurple"></button>
           <button type="button" class="swatch" data-accent="#7329E3" style="background:#7329E3" aria-label="Purple"></button>
@@ -412,9 +413,14 @@
 
       const accentInput = document.getElementById('settings-accent');
       if (accentInput) accentInput.value = accent;
-      document.querySelectorAll('.swatch').forEach((swatch) => {
+      const membershipSwatch = document.getElementById('settings-color-membership');
+      if (membershipSwatch) {
+        membershipSwatch.setAttribute('aria-pressed', String(userSettings.autoAccent));
+      }
+      document.querySelectorAll('.swatch[data-accent]').forEach((swatch) => {
         swatch.setAttribute('aria-pressed', String(
-          swatch.dataset.accent.toLowerCase() === accent.toLowerCase(),
+          !userSettings.autoAccent &&
+            swatch.dataset.accent.toLowerCase() === accent.toLowerCase(),
         ));
       });
     }
@@ -459,7 +465,10 @@
     document.getElementById('settings-accent').addEventListener('input', (event) => {
       updateSettings({ accent: event.target.value, autoAccent: false });
     });
-    document.querySelectorAll('.swatch').forEach((swatch) => {
+    document.getElementById('settings-color-membership').addEventListener('click', () => {
+      updateSettings({ autoAccent: true, resolvedAccent: null });
+    });
+    document.querySelectorAll('.swatch[data-accent]').forEach((swatch) => {
       swatch.addEventListener('click', () => {
         updateSettings({ accent: swatch.dataset.accent, autoAccent: false });
       });
