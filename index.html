@@ -1416,6 +1416,7 @@
       const c3 = circles.querySelector('.circle3');
       const flashEl = document.getElementById('easter-egg-flash');
       const accentHue = rgbToHsl(getActiveAccent()).h;
+      let lastPlaybackTime = 0;
 
       const tick = (now) => {
         if (!easterEggActive) return;
@@ -1426,7 +1427,19 @@
         let t = 0;
         if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
           const ct = ytPlayer.getCurrentTime();
-          if (typeof ct === 'number' && ct > 0) t = ct;
+          if (typeof ct === 'number') {
+            if (ct > 0) t = ct;
+            if (!easterEggExiting) {
+              const duration = typeof ytPlayer.getDuration === 'function' ? ytPlayer.getDuration() : 0;
+              const restarted = lastPlaybackTime > 1 && ct + 1 < lastPlaybackTime;
+              const finished = duration > 0 && ct >= duration - 0.25;
+              if (restarted || finished) {
+                try { ytPlayer.stopVideo(); } catch { /* ignore */ }
+                stopEasterEgg();
+              }
+              lastPlaybackTime = ct;
+            }
+          }
         }
 
         const beats = (t * EASTER_EGG_BPM) / 60;
@@ -1505,6 +1518,7 @@
           playerVars: {
             autoplay: 1,
             controls: 0,
+            loop: 0,
             playsinline: 1,
             rel: 0,
             modestbranding: 1,
@@ -1523,6 +1537,7 @@
               if (event.data === YT.PlayerState.PLAYING) {
                 beginEasterEggShow();
               } else if (event.data === YT.PlayerState.ENDED && easterEggShowing) {
+                try { event.target.stopVideo(); } catch { /* ignore */ }
                 stopEasterEgg();
               }
             },
