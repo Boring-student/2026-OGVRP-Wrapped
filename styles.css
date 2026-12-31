@@ -775,8 +775,23 @@ body {
     transform: translateY(0) scale(1);
   }
 }
+.settings-panel.is-closing {
+  pointer-events: none;
+  animation: settingsHide 0.2s cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes settingsHide {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .settings-panel:not([hidden]) { animation: none; }
+  .settings-panel:not([hidden]),
+  .settings-panel.is-closing { animation: none; }
 }
 .settings-header {
   display: flex;
