@@ -50,6 +50,53 @@
     <a href="disclaimer.html">Disclaimer</a>
   </footer>
 
+  <button id="settings-toggle" class="settings-toggle" type="button" aria-label="Open settings" aria-controls="settings-panel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h16"/>
+      <circle cx="8" cy="6" r="2.2" fill="currentColor" stroke="none"/>
+      <circle cx="16" cy="12" r="2.2" fill="currentColor" stroke="none"/>
+      <circle cx="10" cy="18" r="2.2" fill="currentColor" stroke="none"/>
+    </svg>
+  </button>
+
+  <div id="settings-panel" class="settings-panel" role="dialog" aria-label="Settings" hidden>
+    <div class="settings-header">
+      <span class="settings-heading">Settings</span>
+      <button id="settings-close" class="settings-close" type="button" aria-label="Close settings">×</button>
+    </div>
+
+    <div class="settings-field">
+      <label for="settings-accent">UI color</label>
+      <div class="settings-color-row">
+        <input type="color" id="settings-accent" value="#e04a35" aria-label="UI color">
+        <div class="settings-swatches" role="group" aria-label="Color presets">
+          <button type="button" class="swatch" data-accent="#e04a35" style="background:#e04a35" aria-label="Wrapped red"></button>
+          <button type="button" class="swatch" data-accent="#5865F2" style="background:#5865F2" aria-label="Blurple"></button>
+          <button type="button" class="swatch" data-accent="#7329E3" style="background:#7329E3" aria-label="Purple"></button>
+          <button type="button" class="swatch" data-accent="#B950FF" style="background:#B950FF" aria-label="Pink"></button>
+          <button type="button" class="swatch" data-accent="#f59e0b" style="background:#f59e0b" aria-label="Gold"></button>
+          <button type="button" class="swatch" data-accent="#10b981" style="background:#10b981" aria-label="Green"></button>
+        </div>
+      </div>
+    </div>
+
+    <div class="settings-field">
+      <label for="settings-bg">Background animation</label>
+      <select id="settings-bg" class="settings-select">
+        <option value="membership">Membership colors</option>
+        <option value="red">Wrapped red</option>
+        <option value="blurple">Blurple</option>
+        <option value="purple">Purple</option>
+        <option value="pink">Pink</option>
+        <option value="gold">Gold</option>
+        <option value="off">Off</option>
+      </select>
+    </div>
+
+    <button type="button" id="share-image" class="settings-action">Share as image</button>
+    <p id="share-status" class="settings-status" aria-live="polite"></p>
+  </div>
+
   <script src="stats-reveal.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script>
@@ -300,6 +347,7 @@
       if (!membership) return;
 
       const data = { ...PREVIEW_BASE, ...membership };
+      currentStatsData = data;
       document.getElementById('login').hidden = true;
       document.getElementById('preview-exit').hidden = false;
       document.querySelectorAll('.preview-btn').forEach((btn) => {
@@ -311,6 +359,7 @@
     }
 
     function exitPreview() {
+      currentStatsData = null;
       document.getElementById('stats').textContent = '';
       document.getElementById('login').hidden = false;
       document.getElementById('preview-exit').hidden = true;
@@ -324,6 +373,540 @@
       btn.addEventListener('click', () => startPreview(btn.dataset.preview));
     });
     document.getElementById('preview-exit').addEventListener('click', exitPreview);
+
+    // ─── Settings: UI color + background animation ───────────────────
+    const SETTINGS_KEY = 'ogvrp-wrapped-settings';
+    const DEFAULT_SETTINGS = { accent: '#e04a35', background: 'membership' };
+    const BG_GLOW_THEMES = {
+      red: ['224, 74, 53', '239, 126, 90', '224, 74, 53'],
+      blurple: ['88, 101, 242', '101, 113, 243', '71, 82, 196'],
+      purple: ['115, 41, 227', '155, 111, 222', '115, 41, 227'],
+      pink: ['185, 80, 255', '239, 126, 255', '185, 80, 255'],
+      gold: ['245, 158, 11', '253, 224, 71', '245, 158, 11'],
+    };
+    let currentStatsData = null;
+
+    function readSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_KEY);
+        if (!raw) return { ...DEFAULT_SETTINGS };
+        const parsed = JSON.parse(raw);
+        return {
+          accent: typeof parsed.accent === 'string' && /^#[0-9a-f]{6}$/i.test(parsed.accent)
+            ? parsed.accent
+            : DEFAULT_SETTINGS.accent,
+          background: parsed.background === 'membership' || parsed.background === 'off' ||
+              BG_GLOW_THEMES[parsed.background]
+            ? parsed.background
+            : DEFAULT_SETTINGS.background,
+        };
+      } catch {
+        return { ...DEFAULT_SETTINGS };
+      }
+    }
+
+    function saveSettings(settings) {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      } catch { /* ignore */ }
+    }
+
+    function applySettings(settings) {
+      document.documentElement.style.setProperty('--gv-red', settings.accent);
+
+      const circles = document.querySelector('.circles');
+      if (circles) {
+        circles.classList.toggle('circles-off', settings.background === 'off');
+        const custom = BG_GLOW_THEMES[settings.background];
+        if (custom) {
+          circles.style.setProperty('--glow-rgb-1', custom[0]);
+          circles.style.setProperty('--glow-rgb-2', custom[1]);
+          circles.style.setProperty('--glow-rgb-3', custom[2]);
+        } else {
+          circles.style.removeProperty('--glow-rgb-1');
+          circles.style.removeProperty('--glow-rgb-2');
+          circles.style.removeProperty('--glow-rgb-3');
+        }
+      }
+
+      const accentInput = document.getElementById('settings-accent');
+      if (accentInput) accentInput.value = settings.accent;
+      const bgSelect = document.getElementById('settings-bg');
+      if (bgSelect) bgSelect.value = settings.background;
+      document.querySelectorAll('.swatch').forEach((swatch) => {
+        swatch.setAttribute('aria-pressed', String(
+          swatch.dataset.accent.toLowerCase() === settings.accent.toLowerCase(),
+        ));
+      });
+    }
+
+    let userSettings = readSettings();
+    applySettings(userSettings);
+
+    const settingsToggle = document.getElementById('settings-toggle');
+    const settingsPanel = document.getElementById('settings-panel');
+
+    function setSettingsOpen(open) {
+      settingsPanel.hidden = !open;
+      settingsToggle.setAttribute('aria-expanded', String(open));
+    }
+
+    settingsToggle.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setSettingsOpen(settingsPanel.hidden);
+    });
+    document.getElementById('settings-close').addEventListener('click', () => setSettingsOpen(false));
+    document.addEventListener('click', (event) => {
+      if (settingsPanel.hidden) return;
+      if (settingsPanel.contains(event.target) || settingsToggle.contains(event.target)) return;
+      setSettingsOpen(false);
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setSettingsOpen(false);
+    });
+
+    function updateSettings(partial) {
+      userSettings = { ...userSettings, ...partial };
+      applySettings(userSettings);
+      saveSettings(userSettings);
+    }
+
+    document.getElementById('settings-accent').addEventListener('input', (event) => {
+      updateSettings({ accent: event.target.value });
+    });
+    document.querySelectorAll('.swatch').forEach((swatch) => {
+      swatch.addEventListener('click', () => updateSettings({ accent: swatch.dataset.accent }));
+    });
+    document.getElementById('settings-bg').addEventListener('change', (event) => {
+      updateSettings({ background: event.target.value });
+    });
+
+    // ─── Share as image ───────────────────────────────────────────────
+    const SHARE_BODY_FONT = "'Archivo', 'Arial Black', Arial, sans-serif";
+    const SHARE_HEAD_FONT = "'Unbounded', 'Arial Black', Arial, sans-serif";
+
+    function loadCanvasImage(src) {
+      return new Promise((resolve) => {
+        if (!src) return resolve(null);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const rr = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+
+    function fitCanvasFont(ctx, text, maxWidth, startSize, weight, family, minSize) {
+      let size = startSize;
+      while (size > minSize) {
+        ctx.font = `${weight} ${size}px ${family}`;
+        if (ctx.measureText(text).width <= maxWidth) break;
+        size -= 1;
+      }
+      ctx.font = `${weight} ${size}px ${family}`;
+      return size;
+    }
+
+    function getRolePalette(color, gradient) {
+      const colors = typeof gradient === 'string'
+        ? (gradient.match(/#[0-9a-f]{3,8}/gi) || [])
+        : [];
+      if (colors.length >= 2) return colors;
+      const fallback = color || '#888888';
+      return [fallback, fallback];
+    }
+
+    function drawRoleLine(ctx, { text, cx, top, size, weight, palette }) {
+      ctx.font = `${weight} ${size}px ${SHARE_BODY_FONT}`;
+      const textW = ctx.measureText(text).width;
+      const dot = Math.max(8, Math.round(size * 0.28));
+      const gap = Math.max(5, Math.round(size * 0.22));
+      const total = dot + gap + textW;
+      const startX = cx - total / 2;
+
+      ctx.beginPath();
+      ctx.arc(startX + dot / 2, top + size * 0.55, dot / 2, 0, Math.PI * 2);
+      ctx.fillStyle = palette[0];
+      ctx.fill();
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      let fill = palette[0];
+      if (palette[0] !== palette[1]) {
+        fill = ctx.createLinearGradient(startX + dot + gap, 0, startX + total, 0);
+        fill.addColorStop(0, palette[0]);
+        fill.addColorStop(1, palette[palette.length - 1]);
+      }
+      ctx.fillStyle = fill;
+      ctx.fillText(text, startX + dot + gap, top);
+    }
+
+    async function buildShareCanvas(data) {
+      await document.fonts.ready;
+
+      const W = 720;
+      const cardX = 60;
+      const cardW = 600;
+      const padX = 34;
+      const padTop = 30;
+      const padBottom = 78;
+      const gapX = 20;
+      const colW = (cardW - padX * 2 - gapX) / 2;
+      const accent = userSettings.accent || DEFAULT_SETTINGS.accent;
+      const ink = '#222222';
+      const paper = '#efefea';
+      const muted = '#4a4a4a';
+
+      const [bgImg, heroImg, markImg, avatarImg] = await Promise.all([
+        loadCanvasImage('site-bg.jpg'),
+        loadCanvasImage('gvrp-logo.png'),
+        loadCanvasImage('gvrp-mark.png'),
+        loadCanvasImage(data.discord_avatar_url),
+      ]);
+
+      const heroW = 520;
+      const heroH = heroImg ? heroW * (heroImg.naturalHeight / heroImg.naturalWidth) : 0;
+      const heroY = 34;
+      const cardY = heroY + (heroH || 0) + (heroH ? 24 : 0);
+
+      const tiles = [];
+      const msgCount = data.stats?.message_count ?? null;
+      tiles.push({
+        value: msgCount === null ? 'n/a' : Number(msgCount).toLocaleString(),
+        note: formatRank(data.message_rank, data.message_rank_total),
+        label: 'messages in #general',
+      });
+      if (data.ps_hours) {
+        const ps = data.ps_hours;
+        const zero = Number(ps.hours) <= 0;
+        tiles.push({
+          value: zero ? '0m' : formatHours(ps.hours),
+          note: zero ? '' : formatRank(ps.rank, ps.rank_total),
+          label: 'PS hours',
+        });
+        tiles.push({
+          value: Number(ps.total_shifts || 0).toLocaleString(),
+          note: '',
+          label: 'total PS shifts',
+        });
+      }
+      tiles.push({
+        value: data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown',
+        note: '',
+        label: 'joined the server',
+      });
+
+      const mctx = document.createElement('canvas').getContext('2d');
+
+      function measureTile(tile) {
+        const valueSize = fitCanvasFont(mctx, tile.value, colW - 8, 46, 900, SHARE_BODY_FONT, 20);
+        const valueH = Math.round(valueSize * 1.08);
+        let noteSize = 0;
+        let noteH = 0;
+        if (tile.note) {
+          noteSize = fitCanvasFont(mctx, tile.note, colW - 8, 15, 700, SHARE_BODY_FONT, 10);
+          noteH = Math.round(noteSize * 1.25);
+        }
+        const labelSize = fitCanvasFont(mctx, tile.label, colW - 28, 14, 700, SHARE_BODY_FONT, 10);
+        const labelW = Math.min(colW, mctx.measureText(tile.label).width + 28);
+        const labelH = 29;
+        const height = valueH + (tile.note ? 4 + noteH : 0) + 8 + labelH;
+        return { ...tile, valueSize, valueH, noteSize, noteH, labelSize, labelW, labelH, height };
+      }
+
+      const rows = [];
+      for (let i = 0; i < tiles.length; i += 2) {
+        const rowTiles = [tiles[i], tiles[i + 1]].filter(Boolean).map(measureTile);
+        rows.push({ tiles: rowTiles, height: Math.max(...rowTiles.map((t) => t.height)) });
+      }
+
+      const displayName = data.roblox_display_name || data.roblox_username || '';
+      const username = data.roblox_username || displayName;
+      const showDisplayName = displayName && username &&
+        displayName.toLowerCase() !== username.toLowerCase();
+      const usernameSize = fitCanvasFont(mctx, username || ' ', cardW - padX * 2, 23, 900, SHARE_HEAD_FONT, 14);
+
+      let y = cardY + padTop;
+      const avatarTop = y;
+      const avatarSize = 96;
+      y += avatarSize + 14;
+      const displayTop = y;
+      if (showDisplayName) y += 20;
+      const usernameTop = y + (showDisplayName ? 4 : 0);
+      y += Math.round(usernameSize * 1.2) + 24;
+
+      for (const row of rows) {
+        row.top = y;
+        y += row.height + 24;
+      }
+
+      let booster = null;
+      if (data.is_booster) {
+        const name = `⚡ ${data.booster_name || 'Nitro Booster'}`;
+        const palette = getRolePalette(data.booster_color || '#B950FF', data.booster_gradient);
+        const size = fitCanvasFont(mctx, name, cardW - padX * 2 - 40, 30, 900, SHARE_BODY_FONT, 18);
+        const sinceText = data.boosting_since
+          ? `(since ${new Date(data.boosting_since).toLocaleDateString()})`
+          : '';
+        const label = 'booster';
+        mctx.font = `700 14px ${SHARE_BODY_FONT}`;
+        const labelW = mctx.measureText(label).width + 28;
+        const height = Math.round(size * 1.15) + (sinceText ? 4 + 18 : 0) + 8 + 29;
+        booster = {
+          top: y,
+          name,
+          palette,
+          size,
+          sinceText,
+          label,
+          labelW,
+          labelH: 29,
+          height,
+        };
+        y += height + 20;
+      }
+
+      const hasRole = data.tier && data.tier !== 'none' && data.role_name;
+      const roleName = hasRole ? data.role_name : 'none';
+      const rolePalette = hasRole ? getRolePalette(data.role_color, data.role_gradient) : null;
+      const membershipSize = fitCanvasFont(mctx, roleName, cardW - padX * 2 - 40, 36, 900, SHARE_BODY_FONT, 18);
+      const membershipLabel = 'membership';
+      mctx.font = `700 14px ${SHARE_BODY_FONT}`;
+      const membershipLabelW = mctx.measureText(membershipLabel).width + 28;
+      const membershipHeight = Math.round(membershipSize * 1.15) + 8 + 29;
+      const membership = {
+        top: y,
+        roleName,
+        palette: rolePalette,
+        size: membershipSize,
+        label: membershipLabel,
+        labelW: membershipLabelW,
+        labelH: 29,
+      };
+      y += membershipHeight;
+
+      const cardH = Math.max(300, y - cardY + padBottom);
+      const totalH = cardY + cardH + 44;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = W * 2;
+      canvas.height = totalH * 2;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(2, 2);
+
+      if (bgImg) {
+        const scale = Math.max(W / bgImg.naturalWidth, totalH / bgImg.naturalHeight);
+        const dw = bgImg.naturalWidth * scale;
+        const dh = bgImg.naturalHeight * scale;
+        ctx.drawImage(bgImg, (W - dw) / 2, (totalH - dh) / 2, dw, dh);
+      } else {
+        ctx.fillStyle = '#1b1b1b';
+        ctx.fillRect(0, 0, W, totalH);
+      }
+      if (heroImg) ctx.drawImage(heroImg, (W - heroW) / 2, heroY, heroW, heroH);
+
+      roundRectPath(ctx, cardX, cardY, cardW, cardH, 12);
+      ctx.save();
+      ctx.fillStyle = paper;
+      ctx.fill();
+      ctx.clip();
+
+      const cx = W / 2;
+      const avatarCy = avatarTop + avatarSize / 2;
+      ctx.beginPath();
+      ctx.arc(cx, avatarCy, 48, 0, Math.PI * 2);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      if (avatarImg) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, avatarCy, 44, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(avatarImg, cx - 44, avatarCy - 44, 88, 88);
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(cx, avatarCy, 44, 0, Math.PI * 2);
+        ctx.fillStyle = '#5865F2';
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `900 34px ${SHARE_BODY_FONT}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((username || '?').charAt(0).toUpperCase(), cx, avatarCy + 2);
+      }
+
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      if (showDisplayName) {
+        ctx.font = `500 15px ${SHARE_BODY_FONT}`;
+        ctx.fillStyle = muted;
+        ctx.fillText(displayName, cx, displayTop);
+      }
+      ctx.font = `900 ${usernameSize}px ${SHARE_HEAD_FONT}`;
+      ctx.fillStyle = ink;
+      ctx.fillText(username, cx, usernameTop);
+
+      for (const row of rows) {
+        row.tiles.forEach((tile, index) => {
+          const tileCx = index === 0
+            ? cardX + padX + colW / 2
+            : cardX + padX + colW + gapX + colW / 2;
+          let ty = row.top;
+
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.font = `900 ${tile.valueSize}px ${SHARE_BODY_FONT}`;
+          ctx.fillStyle = accent;
+          ctx.fillText(tile.value, tileCx, ty);
+          ty += tile.valueH;
+
+          if (tile.note) {
+            ty += 4;
+            ctx.font = `700 ${tile.noteSize}px ${SHARE_BODY_FONT}`;
+            ctx.fillStyle = ink;
+            ctx.fillText(tile.note, tileCx, ty);
+            ty += tile.noteH;
+          }
+          ty += 8;
+          ctx.fillStyle = ink;
+          ctx.fillRect(tileCx - tile.labelW / 2, ty, tile.labelW, tile.labelH);
+          ctx.font = `700 ${tile.labelSize}px ${SHARE_BODY_FONT}`;
+          ctx.fillStyle = paper;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tile.label, tileCx, ty + tile.labelH / 2 + 1);
+        });
+      }
+
+      if (booster) {
+        drawRoleLine(ctx, {
+          text: booster.name,
+          cx,
+          top: booster.top,
+          size: booster.size,
+          weight: 900,
+          palette: booster.palette,
+        });
+        let by = booster.top + Math.round(booster.size * 1.15);
+        if (booster.sinceText) {
+          by += 4;
+          ctx.font = `700 14px ${SHARE_BODY_FONT}`;
+          ctx.fillStyle = muted;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(booster.sinceText, cx, by);
+          by += 18;
+        }
+        by += 8;
+        ctx.fillStyle = ink;
+        ctx.fillRect(cx - booster.labelW / 2, by, booster.labelW, booster.labelH);
+        ctx.font = `700 14px ${SHARE_BODY_FONT}`;
+        ctx.fillStyle = paper;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(booster.label, cx, by + booster.labelH / 2 + 1);
+      }
+
+      if (membership.palette) {
+        drawRoleLine(ctx, {
+          text: membership.roleName,
+          cx,
+          top: membership.top,
+          size: membership.size,
+          weight: 900,
+          palette: membership.palette,
+        });
+      } else {
+        ctx.font = `900 ${membership.size}px ${SHARE_BODY_FONT}`;
+        ctx.fillStyle = accent;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(membership.roleName, cx, membership.top);
+      }
+      const membershipLabelTop = membership.top + Math.round(membership.size * 1.15) + 8;
+      ctx.fillStyle = ink;
+      ctx.fillRect(cx - membership.labelW / 2, membershipLabelTop, membership.labelW, membership.labelH);
+      ctx.font = `700 14px ${SHARE_BODY_FONT}`;
+      ctx.fillStyle = paper;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(membership.label, cx, membershipLabelTop + membership.labelH / 2 + 1);
+
+      ctx.font = `italic 900 72px ${SHARE_BODY_FONT}`;
+      ctx.fillStyle = accent;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText('26', cardX + 2, cardY + cardH + 12);
+
+      if (markImg) {
+        const markW = 72;
+        const markH = 32;
+        ctx.drawImage(markImg, cardX + cardW - padX - markW + 6, cardY + cardH - 20 - markH, markW, markH);
+      }
+
+      ctx.restore();
+      return canvas;
+    }
+
+    async function shareStatsImage() {
+      const statusEl = document.getElementById('share-status');
+      const btn = document.getElementById('share-image');
+      if (!currentStatsData) {
+        statusEl.textContent = 'Preview or sign in first to share your stats.';
+        return;
+      }
+
+      btn.disabled = true;
+      statusEl.textContent = 'Creating image…';
+      try {
+        const canvas = await buildShareCanvas(currentStatsData);
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Could not create image'))), 'image/png');
+        });
+        const file = new File([blob], 'ogvrp-wrapped.png', { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: '2026 OGVRP Wrapped' });
+            statusEl.textContent = 'Shared!';
+            return;
+          } catch (err) {
+            if (err && err.name === 'AbortError') {
+              statusEl.textContent = '';
+              return;
+            }
+          }
+        }
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'ogvrp-wrapped.png';
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        statusEl.textContent = 'Image downloaded!';
+      } catch (err) {
+        console.error('Share image failed:', err);
+        statusEl.textContent = 'Could not create image.';
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    document.getElementById('share-image').addEventListener('click', shareStatsImage);
 
     async function load() {
       const { data: { session } } = await sb.auth.getSession();
@@ -345,6 +928,7 @@
       });
 
       if (error) {
+        currentStatsData = null;
         loginBtn.hidden = false;
         previewPanel.hidden = false;
         let body = data;
@@ -368,11 +952,14 @@
       }
 
       if (!data) {
+        currentStatsData = null;
         loginBtn.hidden = false;
         previewPanel.hidden = false;
         statsEl.textContent = 'Something went wrong.';
         return;
       }
+
+      currentStatsData = data;
 
       const notice = providerToken
         ? ''
