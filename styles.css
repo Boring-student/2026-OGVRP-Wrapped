@@ -1206,7 +1206,8 @@ body {
   opacity: 0;
   pointer-events: none;
 }
-body.easter-egg {
+body.easter-egg,
+body.easter-egg-loading {
   overflow: hidden;
 }
 body.easter-egg .container,
@@ -1215,8 +1216,24 @@ body.easter-egg .settings-toggle,
 body.easter-egg .settings-panel,
 body.easter-egg .share-widget,
 body.easter-egg .share-status,
-body.easter-egg .preview-panel {
+body.easter-egg .preview-panel,
+body.easter-egg-loading .container,
+body.easter-egg-loading .footer,
+body.easter-egg-loading .settings-toggle,
+body.easter-egg-loading .settings-panel,
+body.easter-egg-loading .share-widget,
+body.easter-egg-loading .share-status,
+body.easter-egg-loading .preview-panel,
+body.easter-egg-loading .circles,
+body.easter-egg-loading .easter-egg-flash,
+body.easter-egg-loading .easter-egg-hud {
   display: none !important;
+}
+body.reduce-motion *,
+body.reduce-motion *::before,
+body.reduce-motion *::after {
+  animation: none !important;
+  transition: none !important;
 }
 .easter-egg-flash {
   display: none;
