@@ -76,7 +76,10 @@
   <footer class="footer">
     <a href="https://si3design.carrd.co/" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
     <p class="footer-data">Data was collected from January 1 through December 1, 2026, with additional data gathered on December 30 for select statistics.</p>
-    <p class="footer-notice">The 2026 OGVRP Wrapped was led by simon (foxxys9), with simon and bestgamer2050 responsible for its creation, design, and data collection.<br>All icons and images are copyrighted © si3 design. All rights reserved.</p>
+    <p class="footer-notice">
+      <span>The 2026 OGVRP Wrapped was led by simon (foxxys9), with simon and bestgamer2050 responsible for its creation, design, and data collection.</span>
+      <span>All icons and images are copyrighted © si3 design. All rights reserved.</span>
+    </p>
   </footer>
 
   <button id="settings-toggle" class="settings-toggle" type="button" aria-label="Open settings" aria-controls="settings-panel" aria-expanded="false">
@@ -151,7 +154,7 @@
     <button id="easter-egg-exit" class="easter-egg-exit" type="button">Exit</button>
   </div>
   <div id="easter-egg-player-host" class="easter-egg-player" aria-hidden="true"></div>
-  <div id="siiva-credit" class="siiva-credit" role="dialog" aria-modal="true" aria-label="Music credit" hidden>
+  <div id="siiva-credit" class="siiva-credit" role="dialog" aria-modal="true" aria-label="Music credit" aria-hidden="true" hidden>
     <div class="siiva-card">
       <button id="siiva-credit-close" class="siiva-credit-close" type="button" aria-label="Close">×</button>
       <a class="siiva-credit-link" href="https://www.youtube.com/@SiivaGunner" target="_blank" rel="noopener noreferrer">
@@ -1253,6 +1256,7 @@
     const EASTER_EGG_BPM = 90;
     const EASTER_EGG_FADE_MS = 900;
     const EASTER_EGG_START_TIMEOUT_MS = 10000;
+    const CREDIT_FADE_MS = 350;
     const LOGO_TAPS_NEEDED = 5;
     const LOGO_TAP_RESET_MS = 2500;
     let logoTapCount = 0;
@@ -1266,6 +1270,7 @@
     let easterEggRaf = 0;
     let easterEggStartTimer = 0;
     let easterEggLastVolume = 100;
+    let creditCloseTimer = 0;
 
     const warningEl = document.getElementById('epilepsy-warning');
     const easterEggHud = document.getElementById('easter-egg-hud');
@@ -1303,12 +1308,23 @@
     }
 
     function showSiivaCredit() {
+      clearTimeout(creditCloseTimer);
       siivaCreditEl.hidden = false;
+      siivaCreditEl.setAttribute('aria-hidden', 'false');
+      void siivaCreditEl.offsetWidth;
+      siivaCreditEl.classList.add('is-open');
       document.getElementById('siiva-credit-close').focus();
     }
 
     function closeSiivaCredit() {
-      siivaCreditEl.hidden = true;
+      if (siivaCreditEl.hidden || !siivaCreditEl.classList.contains('is-open')) return;
+      siivaCreditEl.classList.remove('is-open');
+      siivaCreditEl.setAttribute('aria-hidden', 'true');
+      clearTimeout(creditCloseTimer);
+      creditCloseTimer = setTimeout(() => {
+        siivaCreditEl.hidden = true;
+        finishEasterEgg();
+      }, CREDIT_FADE_MS);
     }
 
     function hslToRgb(h, s, l) {
@@ -1332,13 +1348,9 @@
       ];
     }
 
-    function finishEasterEgg(showCredit = false) {
+    function cleanupEasterEggShow() {
       cancelAnimationFrame(easterEggRaf);
       clearTimeout(easterEggStartTimer);
-      easterEggActive = false;
-      easterEggShowing = false;
-      easterEggExiting = false;
-      document.body.classList.remove('easter-egg');
       easterEggHud.hidden = true;
       if (ytPlayer) {
         try { ytPlayer.setVolume(0); } catch { /* ignore */ }
@@ -1356,8 +1368,23 @@
         el.style.transform = '';
         el.style.opacity = '';
       });
+    }
+
+    function enterCreditStage() {
+      cleanupEasterEggShow();
+      easterEggShowing = false;
+      easterEggExiting = false;
+      showSiivaCredit();
+    }
+
+    function finishEasterEgg() {
+      clearTimeout(creditCloseTimer);
+      cleanupEasterEggShow();
+      easterEggActive = false;
+      easterEggShowing = false;
+      easterEggExiting = false;
+      document.body.classList.remove('easter-egg');
       syncThemeColors();
-      if (showCredit) showSiivaCredit();
     }
 
     function beginEasterEggShow() {
@@ -1430,7 +1457,7 @@
             easterEggLastVolume = volume;
           }
           if (fade <= 0.001) {
-            finishEasterEgg(true);
+            enterCreditStage();
             return;
           }
         }
@@ -1513,6 +1540,18 @@
     document.getElementById('siiva-credit-close').addEventListener('click', closeSiivaCredit);
     siivaCreditEl.addEventListener('click', (event) => {
       if (event.target === siivaCreditEl) closeSiivaCredit();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      if (!siivaCreditEl.hidden) {
+        closeSiivaCredit();
+        return;
+      }
+      if (!warningEl.hidden) {
+        closeEasterEggWarning();
+        return;
+      }
+      if (easterEggActive) stopEasterEgg();
     });
 
     const heroLogo = document.querySelector('.hero');
