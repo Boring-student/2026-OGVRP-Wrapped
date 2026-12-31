@@ -607,7 +607,7 @@ body.has-stats .hero {
 
 .circles.circles-off {
   transform: scale(0.45);
-  opacity: 0.5;
+  opacity: 0;
 }
 .circles.circles-off .circle1,
 .circles.circles-off .circle2,
