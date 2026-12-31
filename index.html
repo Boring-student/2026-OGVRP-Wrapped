@@ -505,9 +505,28 @@
     const settingsToggle = document.getElementById('settings-toggle');
     const settingsPanel = document.getElementById('settings-panel');
 
+    const reduceMotion = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let settingsCloseTimer = null;
+
     function setSettingsOpen(open) {
-      settingsPanel.hidden = !open;
-      settingsToggle.setAttribute('aria-expanded', String(open));
+      clearTimeout(settingsCloseTimer);
+      settingsPanel.classList.remove('is-closing');
+      settingsPanel.setAttribute('aria-expanded', String(open));
+      if (open) {
+        settingsPanel.hidden = false;
+        return;
+      }
+      if (settingsPanel.hidden) return;
+      if (reduceMotion) {
+        settingsPanel.hidden = true;
+        return;
+      }
+      settingsPanel.classList.add('is-closing');
+      settingsCloseTimer = setTimeout(() => {
+        settingsPanel.hidden = true;
+        settingsPanel.classList.remove('is-closing');
+      }, 200);
     }
 
     settingsToggle.addEventListener('click', (event) => {
