@@ -1270,6 +1270,7 @@
     let easterEggExitStart = 0;
     let easterEggRaf = 0;
     let easterEggStartTimer = 0;
+    let easterEggStartDelayTimer = 0;
     let easterEggLastVolume = 100;
     let creditCloseTimer = 0;
     let creditClosing = false;
@@ -1364,6 +1365,8 @@
     function cleanupEasterEggShow() {
       cancelAnimationFrame(easterEggRaf);
       clearTimeout(easterEggStartTimer);
+      clearTimeout(easterEggStartDelayTimer);
+      easterEggStartDelayTimer = 0;
       easterEggHud.hidden = true;
       if (ytPlayer) {
         try { ytPlayer.setVolume(0); } catch { /* ignore */ }
@@ -1405,6 +1408,10 @@
       if (!easterEggActive || easterEggExiting || easterEggShowing) return;
       easterEggShowing = true;
       clearTimeout(easterEggStartTimer);
+      clearTimeout(easterEggStartDelayTimer);
+      easterEggStartDelayTimer = 0;
+      document.body.classList.add('easter-egg');
+      easterEggHud.hidden = false;
       easterEggLastVolume = 100;
       if (ytPlayer && typeof ytPlayer.setVolume === 'function') {
         try { ytPlayer.setVolume(100); } catch { /* ignore */ }
@@ -1491,7 +1498,7 @@
 
         easterEggRaf = requestAnimationFrame(tick);
       };
-      easterEggRaf = requestAnimationFrame(tick);
+      tick(performance.now());
     }
 
     function startEasterEgg() {
@@ -1500,8 +1507,6 @@
       easterEggActive = true;
       easterEggShowing = false;
       easterEggExiting = false;
-      document.body.classList.add('easter-egg');
-      easterEggHud.hidden = false;
       easterEggLastVolume = 100;
       playerHost.innerHTML = '<div id="easter-egg-player"></div>';
 
@@ -1535,7 +1540,14 @@
             onStateChange: (event) => {
               if (!easterEggActive || easterEggExiting) return;
               if (event.data === YT.PlayerState.PLAYING) {
-                beginEasterEggShow();
+                if (!easterEggShowing && !easterEggStartDelayTimer) {
+                  easterEggStartDelayTimer = setTimeout(() => {
+                    easterEggStartDelayTimer = 0;
+                    if (easterEggActive && !easterEggExiting && !easterEggShowing) {
+                      beginEasterEggShow();
+                    }
+                  }, 500);
+                }
               } else if (event.data === YT.PlayerState.ENDED && easterEggShowing) {
                 try { event.target.stopVideo(); } catch { /* ignore */ }
                 stopEasterEgg();
