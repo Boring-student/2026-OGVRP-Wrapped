@@ -467,8 +467,8 @@ body {
   z-index: 0;
   pointer-events: none;
   background: url("card-paper.jpg") center / cover no-repeat;
-  filter: invert(1);
-  opacity: 0.035;
+  filter: grayscale(1) invert(1) brightness(2);
+  opacity: 0.5;
 }
 :root[data-surface="black"] .card-grain {
   display: block;
