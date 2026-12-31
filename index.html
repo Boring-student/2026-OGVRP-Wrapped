@@ -788,6 +788,37 @@
       };
       y += membershipHeight;
 
+      let breakdown = null;
+      if (data.ps_hours && Array.isArray(data.ps_hours.departments) && data.ps_hours.departments.length) {
+        const depts = data.ps_hours.departments.map((dept) => ({
+          name: String(dept.name || ''),
+          hoursText: formatHours(dept.hours),
+          shifts: Number(dept.shifts || 0),
+        }));
+        const boxW = Math.min(cardW - padX * 2, 430);
+        const boxPadX = 16;
+        const boxPadY = 12;
+        const titleH = 16;
+        const rowH = 22;
+        const rowGap = 4;
+        const boxH = boxPadY + titleH + 8 + depts.length * rowH +
+          (depts.length - 1) * rowGap + boxPadY;
+        y += 22;
+        breakdown = {
+          top: y,
+          x: cardX + (cardW - boxW) / 2,
+          width: boxW,
+          height: boxH,
+          padX: boxPadX,
+          padY: boxPadY,
+          titleH,
+          rowH,
+          rowGap,
+          depts,
+        };
+        y += boxH;
+      }
+
       const cardH = Math.max(300, y - cardY + padBottom);
       const totalH = cardY + cardH + 44;
 
@@ -939,6 +970,37 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(membership.label, cx, membershipLabelTop + membership.labelH / 2 + 1);
+
+      if (breakdown) {
+        roundRectPath(ctx, breakdown.x, breakdown.top, breakdown.width, breakdown.height, 10);
+        ctx.fillStyle = ink;
+        ctx.fill();
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.font = `700 12px ${SHARE_BODY_FONT}`;
+        ctx.fillStyle = '#b5bac1';
+        ctx.fillText('PS HOURS BY DEPARTMENT', breakdown.x + breakdown.padX, breakdown.top + breakdown.padY);
+
+        let rowY = breakdown.top + breakdown.padY + breakdown.titleH + 8;
+        for (const dept of breakdown.depts) {
+          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'left';
+          ctx.font = `700 15px ${SHARE_BODY_FONT}`;
+          ctx.fillStyle = paper;
+          ctx.fillText(dept.name, breakdown.x + breakdown.padX, rowY + breakdown.rowH / 2);
+
+          ctx.textAlign = 'right';
+          ctx.font = `600 15px ${SHARE_BODY_FONT}`;
+          ctx.fillStyle = paper;
+          ctx.fillText(
+            `${dept.hoursText} · ${dept.shifts.toLocaleString()} shifts`,
+            breakdown.x + breakdown.width - breakdown.padX,
+            rowY + breakdown.rowH / 2,
+          );
+          rowY += breakdown.rowH + breakdown.rowGap;
+        }
+      }
 
       ctx.font = `italic 900 72px ${SHARE_BODY_FONT}`;
       ctx.fillStyle = accent;
