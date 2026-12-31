@@ -257,19 +257,31 @@
       return `<div class="profile-header">${avatarHtml}<div class="profile-meta">${displayNameHtml}${usernameHtml}</div></div>`;
     }
 
+    const PS_DEPARTMENT_NAMES = {
+      SO: "Outagamie County Sheriff's Office",
+      SP: 'Wisconsin State Patrol',
+      FD: 'Greenville Fire Department',
+      DOT: 'Wisconsin Department of Transportation',
+    };
+
+    function getDepartmentName(name) {
+      const code = String(name || '').trim().toUpperCase();
+      return PS_DEPARTMENT_NAMES[code] || String(name || '');
+    }
+
     function renderPSBreakdown(ps) {
       const departments = Array.isArray(ps.departments) ? ps.departments : [];
       if (!departments.length) return '';
 
       const items = departments.map((dept) => `
         <li>
-          <span class="ps-dept-name">${escapeHtml(dept.name)}</span>
+          <span class="ps-dept-name">${escapeHtml(getDepartmentName(dept.name))}</span>
           <span class="ps-dept-value">${escapeHtml(formatHours(dept.hours))} · ${Number(dept.shifts || 0).toLocaleString()} shifts</span>
         </li>`).join('');
 
-      return `<div class="ps-tooltip" id="ps-breakdown" role="tooltip">
-        <div class="ps-tooltip-title">PS hours by department</div>
-        <ul class="ps-tooltip-list">${items}</ul>
+      return `<div class="ps-breakdown">
+        <div class="ps-breakdown-title">PS hours by department</div>
+        <ul class="ps-breakdown-list">${items}</ul>
       </div>`;
     }
 
@@ -295,9 +307,7 @@
           psHtml = withRank(formatHours(ps.hours), ps.rank, ps.rank_total);
         }
 
-        const breakdown = renderPSBreakdown(ps);
-        const describedBy = breakdown ? ' aria-describedby="ps-breakdown"' : '';
-        rows.push(`<div class="stat-row stat-row-ps${psStacked ? ' stat-row-stacked' : ''}" tabindex="0"${describedBy}><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span>${breakdown}</div>`);
+        rows.push(`<div class="stat-row stat-row-ps${psStacked ? ' stat-row-stacked' : ''}"><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span></div>`);
 
         const totalShifts = Number(ps.total_shifts || 0);
         rows.push(`<div class="stat-row stat-row-shifts"><span class="stat-label">total PS shifts</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
@@ -329,7 +339,8 @@
         rows.push(`<div class="stat-row stat-row-wide stat-row-membership"><span class="stat-label">membership</span><span class="stat-value">${membershipHtml}</span></div>`);
       }
 
-      return rows.join('');
+      const breakdown = data.ps_hours ? renderPSBreakdown(data.ps_hours) : '';
+      return rows.join('') + breakdown;
     }
 
     // ─── Settings: UI color + background animation ───────────────────
@@ -745,15 +756,15 @@
       let breakdown = null;
       if (data.ps_hours && Array.isArray(data.ps_hours.departments) && data.ps_hours.departments.length) {
         const depts = data.ps_hours.departments.map((dept) => ({
-          name: String(dept.name || ''),
+          name: getDepartmentName(dept.name),
           hoursText: formatHours(dept.hours),
           shifts: Number(dept.shifts || 0),
         }));
-        const boxW = Math.min(cardW - padX * 2, 430);
+        const boxW = cardW - padX * 2;
         const boxPadX = 16;
         const boxPadY = 12;
         const titleH = 16;
-        const rowH = 22;
+        const rowH = 24;
         const rowGap = 4;
         const boxH = boxPadY + titleH + 8 + depts.length * rowH +
           (depts.length - 1) * rowGap + boxPadY;
@@ -774,7 +785,7 @@
       }
 
       const cardH = Math.max(300, y - cardY + padBottom);
-      const totalH = cardY + cardH + 44;
+      const totalH = cardY + cardH + 56;
 
       const canvas = document.createElement('canvas');
       canvas.width = W * 2;
@@ -969,6 +980,21 @@
       }
 
       ctx.restore();
+
+      const footerY = cardY + cardH + 28;
+      const footerLead = 'Get your wrapped at ';
+      const footerUrl = 'wrapped.ogvrp.com';
+      ctx.font = `700 16px ${SHARE_BODY_FONT}`;
+      const footerLeadW = ctx.measureText(footerLead).width;
+      const footerUrlW = ctx.measureText(footerUrl).width;
+      const footerStartX = (W - (footerLeadW + footerUrlW)) / 2;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = paper;
+      ctx.fillText(footerLead, footerStartX, footerY);
+      ctx.fillStyle = accent;
+      ctx.fillText(footerUrl, footerStartX + footerLeadW, footerY);
+
       return canvas;
     }
 

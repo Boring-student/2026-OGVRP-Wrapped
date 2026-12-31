@@ -2,7 +2,7 @@
   const statsEl = document.getElementById('stats');
   if (!statsEl) return;
 
-  const SELECTOR = '.profile-header, .stat-row, .notice';
+  const SELECTOR = '.profile-header, .stat-row, .ps-breakdown, .notice';
 
   function reveal() {
     const items = statsEl.querySelectorAll(SELECTOR);
