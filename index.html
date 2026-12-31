@@ -273,7 +273,7 @@
       // Booster (only if true)
       if (data.is_booster) {
         const boosterName = data.booster_name || 'Nitro Booster';
-        const boosterHtml = renderRoleIndicator(boosterName, data.booster_color || '#FF73FA', data.booster_gradient, '⚡ ');
+        const boosterHtml = renderRoleIndicator(boosterName, data.booster_color || '#FF73FA', data.booster_gradient, '⚡ ', false);
         const since = data.boosting_since
           ? `<span class="small-text booster-since">(since ${new Date(data.boosting_since).toLocaleDateString()})</span>`
           : '';
@@ -840,6 +840,7 @@
           size: booster.size,
           weight: 900,
           palette: booster.palette,
+          showDot: false,
         });
         let by = booster.top + Math.round(booster.size * 1.15);
         if (booster.sinceText) {
