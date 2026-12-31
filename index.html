@@ -29,6 +29,17 @@
     </button>
 
     <div id="stats"></div>
+
+    <div id="preview-panel" class="preview-panel">
+      <p class="preview-title">CSS Test Preview · Bypass sign in</p>
+      <div class="preview-buttons">
+        <button type="button" class="preview-btn" data-preview="elite">Elite</button>
+        <button type="button" class="preview-btn" data-preview="basic">Basic</button>
+        <button type="button" class="preview-btn" data-preview="booster">Nitro Booster</button>
+        <button type="button" class="preview-btn" data-preview="none">No membership</button>
+      </div>
+      <button type="button" id="preview-exit" class="preview-exit" hidden>Exit preview</button>
+    </div>
   </div>
 
   <footer class="footer">
@@ -197,12 +208,98 @@
       return rows.join('');
     }
 
+    // CSS test branch: bypass sign-in with mock user stats for each membership
+    const PREVIEW_BASE = {
+      stats: { message_count: 12450 },
+      message_rank: 17,
+      message_rank_total: 7778,
+      joined_at: '2024-06-15T00:00:00Z',
+      roblox_display_name: 'Jay',
+      roblox_username: 'TBNRjay1999',
+      discord_avatar_url: 'https://cdn.discordapp.com/embed/avatars/0.png',
+      ps_hours: {
+        username: 'TBNRjay1999',
+        matched_by: 'username',
+        hours: 1234560,
+        actual_hours: '342:56:00',
+        rank: 8,
+        rank_total: 610,
+      },
+    };
+
+    const PREVIEW_MEMBERSHIPS = {
+      elite: {
+        tier: 'elite',
+        role_name: 'Elite',
+        role_color: '#7329E3',
+        role_gradient: 'linear-gradient(60deg, #7329E3, #9B6FDE)',
+        is_booster: false,
+      },
+      basic: {
+        tier: 'basic',
+        role_name: 'Basic',
+        role_color: '#737477',
+        role_gradient: 'linear-gradient(60deg, #737477, #AFAEAF)',
+        is_booster: false,
+      },
+      booster: {
+        tier: 'none',
+        role_name: null,
+        role_color: null,
+        role_gradient: null,
+        is_booster: true,
+        booster_name: 'Nitro Booster',
+        booster_color: '#B950FF',
+        booster_gradient: 'linear-gradient(60deg, #B950FF, #EF7EFF)',
+        boosting_since: '2025-03-10T00:00:00Z',
+      },
+      none: {
+        tier: 'none',
+        role_name: null,
+        role_color: null,
+        role_gradient: null,
+        is_booster: false,
+      },
+    };
+
+    function startPreview(key) {
+      const membership = PREVIEW_MEMBERSHIPS[key];
+      if (!membership) return;
+
+      const data = { ...PREVIEW_BASE, ...membership };
+      document.getElementById('login').hidden = true;
+      document.getElementById('preview-exit').hidden = false;
+      document.querySelectorAll('.preview-btn').forEach((btn) => {
+        btn.setAttribute('aria-pressed', String(btn.dataset.preview === key));
+      });
+
+      applyMembershipTheme(data.tier, data.is_booster);
+      document.getElementById('stats').innerHTML = renderProfile(data) + renderStats(data);
+    }
+
+    function exitPreview() {
+      document.getElementById('stats').textContent = '';
+      document.getElementById('login').hidden = false;
+      document.getElementById('preview-exit').hidden = true;
+      document.querySelectorAll('.preview-btn').forEach((btn) => {
+        btn.removeAttribute('aria-pressed');
+      });
+      applyMembershipTheme('none', false);
+    }
+
+    document.querySelectorAll('.preview-btn').forEach((btn) => {
+      btn.addEventListener('click', () => startPreview(btn.dataset.preview));
+    });
+    document.getElementById('preview-exit').addEventListener('click', exitPreview);
+
     async function load() {
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return;
 
       const loginBtn = document.getElementById('login');
+      const previewPanel = document.getElementById('preview-panel');
       loginBtn.hidden = true;
+      previewPanel.hidden = true;
 
       const providerToken =
         session.provider_token || sessionStorage.getItem('discord_provider_token');
@@ -216,6 +313,7 @@
 
       if (error) {
         loginBtn.hidden = false;
+        previewPanel.hidden = false;
         let body = data;
         try {
           if (!body && error.context?.body) {
@@ -238,6 +336,7 @@
 
       if (!data) {
         loginBtn.hidden = false;
+        previewPanel.hidden = false;
         statsEl.textContent = 'Something went wrong.';
         return;
       }

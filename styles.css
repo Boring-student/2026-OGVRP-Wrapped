@@ -482,3 +482,72 @@ body {
 
 /* Rank under a stat, e.g. "#1 of 500" */
 #stats .stat-note { font-size: 0.95rem; font-weight: 700; color: var(--ink); }
+
+/* ===== CSS test branch: sign-in bypass preview ===== */
+.preview-panel {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 1rem;
+  background: rgba(27, 27, 27, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  text-align: center;
+}
+.preview-panel[hidden] { display: none; }
+.preview-title {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.preview-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+.preview-btn,
+.preview-exit {
+  padding: 0.45rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--paper);
+  background: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.preview-btn:hover,
+.preview-exit:hover {
+  background: var(--gv-red);
+  border-color: var(--gv-red);
+}
+.preview-btn:focus-visible,
+.preview-exit:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+.preview-btn[aria-pressed="true"] {
+  background: var(--gv-red);
+  border-color: var(--gv-red);
+}
+.preview-exit {
+  background: transparent;
+  color: var(--text-secondary);
+  border-color: transparent;
+  font-weight: 500;
+  text-decoration: underline;
+}
+.preview-exit[hidden] { display: none; }
+.preview-exit:hover {
+  background: transparent;
+  border-color: transparent;
+  color: var(--paper);
+}
