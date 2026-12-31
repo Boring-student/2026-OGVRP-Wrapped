@@ -1101,7 +1101,6 @@ body.easter-egg .settings-toggle,
 body.easter-egg .settings-panel,
 body.easter-egg .share-widget,
 body.easter-egg .share-status,
-body.easter-egg .easter-egg-hud,
 body.easter-egg .preview-panel {
   display: none !important;
 }
