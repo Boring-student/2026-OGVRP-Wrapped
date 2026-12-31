@@ -191,6 +191,8 @@ body {
   display: block;
   height: 15px;
   width: auto;
+  /* SVG baseline sits slightly below the text baseline; nudge up to align. */
+  transform: translateY(-0.5px);
 }
 
 /* Stats Card */
