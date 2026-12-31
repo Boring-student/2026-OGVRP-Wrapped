@@ -158,7 +158,10 @@
       </div>
     </div>
   </div>
-  <div id="easter-egg-hud" class="easter-egg-hud" hidden>Easter egg active · Press Esc to exit</div>
+  <div id="easter-egg-hud" class="easter-egg-hud" hidden>
+    <span id="easter-egg-hud-text">Press Esc to exit</span>
+    <button id="easter-egg-exit" class="easter-egg-exit" type="button">Exit</button>
+  </div>
   <div id="easter-egg-player-host" class="easter-egg-player" aria-hidden="true"></div>
 
   <script src="stats-reveal.js"></script>
@@ -1355,16 +1358,23 @@
     // ─── Konami code easter egg ──────────────────────────────────────
     const EASTER_EGG_VIDEO_ID = 'xORdHtNWyY4';
     const EASTER_EGG_BPM = 90;
+    const EASTER_EGG_FADE_MS = 900;
+    const EASTER_EGG_START_TIMEOUT_MS = 10000;
     const KONAMI_CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
     let konamiProgress = 0;
     let ytApiPromise = null;
     let ytPlayer = null;
     let easterEggActive = false;
+    let easterEggShowing = false;
+    let easterEggExiting = false;
+    let easterEggExitStart = 0;
     let easterEggRaf = 0;
-    let easterEggFallbackStart = 0;
+    let easterEggStartTimer = 0;
+    let easterEggLastVolume = 100;
 
     const warningEl = document.getElementById('epilepsy-warning');
     const easterEggHud = document.getElementById('easter-egg-hud');
+    const easterEggHudText = document.getElementById('easter-egg-hud-text');
     const playerHost = document.getElementById('easter-egg-player-host');
 
     function loadYouTubeApi() {
@@ -1385,7 +1395,7 @@
     }
 
     function openEasterEggWarning() {
-      if (easterEggActive) return;
+      if (easterEggActive || easterEggExiting) return;
       loadYouTubeApi();
       warningEl.hidden = false;
       document.getElementById('epilepsy-consent').focus();
@@ -1417,37 +1427,43 @@
       ];
     }
 
-    function startEasterEgg() {
-      warningEl.hidden = true;
-      easterEggActive = true;
-      document.body.classList.add('easter-egg');
-      easterEggHud.hidden = false;
-      easterEggFallbackStart = performance.now();
+    function finishEasterEgg() {
+      cancelAnimationFrame(easterEggRaf);
+      clearTimeout(easterEggStartTimer);
+      easterEggActive = false;
+      easterEggShowing = false;
+      easterEggExiting = false;
+      document.body.classList.remove('easter-egg');
+      easterEggHud.hidden = true;
+      easterEggHudText.textContent = 'Press Esc to exit';
+      if (ytPlayer) {
+        try { ytPlayer.setVolume(0); } catch { /* ignore */ }
+        try { ytPlayer.stopVideo(); } catch { /* ignore */ }
+        try { ytPlayer.destroy(); } catch { /* ignore */ }
+        ytPlayer = null;
+      }
+      playerHost.innerHTML = '';
+      const flashEl = document.getElementById('easter-egg-flash');
+      flashEl.style.background = '';
+      const circles = document.querySelector('.circles');
+      circles.style.filter = '';
+      circles.style.removeProperty('opacity');
+      circles.querySelectorAll('.circle1, .circle2, .circle3').forEach((el) => {
+        el.style.transform = '';
+        el.style.opacity = '';
+      });
+      syncThemeColors();
+    }
 
-      playerHost.innerHTML = '<div id="easter-egg-player"></div>';
-      loadYouTubeApi().then(() => {
-        if (!easterEggActive || ytPlayer) return;
-        ytPlayer = new YT.Player('easter-egg-player', {
-          width: 320,
-          height: 180,
-          videoId: EASTER_EGG_VIDEO_ID,
-          playerVars: {
-            autoplay: 1,
-            controls: 0,
-            loop: 1,
-            playlist: EASTER_EGG_VIDEO_ID,
-            playsinline: 1,
-            rel: 0,
-            modestbranding: 1,
-            iv_load_policy: 3,
-          },
-          events: {
-            onReady: (event) => {
-              if (easterEggActive) event.target.playVideo();
-            },
-          },
-        });
-      }).catch(() => { /* ignore music load failure */ });
+    function beginEasterEggShow() {
+      if (!easterEggActive || easterEggExiting || easterEggShowing) return;
+      easterEggShowing = true;
+      clearTimeout(easterEggStartTimer);
+      easterEggHudText.textContent = 'Press Esc to exit';
+      easterEggLastVolume = 100;
+      if (ytPlayer && typeof ytPlayer.setVolume === 'function') {
+        try { ytPlayer.setVolume(100); } catch { /* ignore */ }
+      }
 
       const circles = document.querySelector('.circles');
       const c1 = circles.querySelector('.circle1');
@@ -1458,12 +1474,15 @@
 
       const tick = (now) => {
         if (!easterEggActive) return;
-        let t = null;
+        const fade = easterEggExiting
+          ? Math.max(0, 1 - (now - easterEggExitStart) / EASTER_EGG_FADE_MS)
+          : 1;
+
+        let t = 0;
         if (ytPlayer && typeof ytPlayer.getCurrentTime === 'function') {
           const ct = ytPlayer.getCurrentTime();
           if (typeof ct === 'number' && ct > 0) t = ct;
         }
-        if (t === null) t = (now - easterEggFallbackStart) / 1000;
 
         const beats = (t * EASTER_EGG_BPM) / 60;
         const beatPhase = beats - Math.floor(beats);
@@ -1493,42 +1512,98 @@
         circles.style.filter = `brightness(${(0.85 + downbeatPulse * 1.25 + heavyPulse * 0.5 + beatPulse * 0.35 + breathe * 0.1).toFixed(3)}) saturate(1.3)`;
 
         const flashRgb = hslToRgb((hue + 190) % 360, 1, 0.56);
-        const flashAlpha = Math.min(0.72, downbeatPulse * 0.58 + heavyPulse * 0.18);
+        const flashAlpha = Math.min(0.72, downbeatPulse * 0.58 + heavyPulse * 0.18) * fade;
         flashEl.style.background =
           `radial-gradient(circle at 50% 50%, rgba(${flashRgb.join(', ')}, ${flashAlpha.toFixed(3)}) 0%, ` +
           `rgba(${flashRgb.join(', ')}, ${(flashAlpha * 0.65).toFixed(3)}) 55%, ` +
           `rgba(${flashRgb.join(', ')}, ${(flashAlpha * 0.15).toFixed(3)}) 100%)`;
+
+        if (easterEggExiting) {
+          circles.style.setProperty('opacity', fade.toFixed(3), 'important');
+          const volume = Math.round(fade * 100);
+          if (volume !== easterEggLastVolume && ytPlayer && typeof ytPlayer.setVolume === 'function') {
+            try { ytPlayer.setVolume(volume); } catch { /* ignore */ }
+            easterEggLastVolume = volume;
+          }
+          if (fade <= 0.001) {
+            finishEasterEgg();
+            return;
+          }
+        }
 
         easterEggRaf = requestAnimationFrame(tick);
       };
       easterEggRaf = requestAnimationFrame(tick);
     }
 
-    function stopEasterEgg() {
-      if (!easterEggActive) return;
-      easterEggActive = false;
-      cancelAnimationFrame(easterEggRaf);
-      document.body.classList.remove('easter-egg');
-      easterEggHud.hidden = true;
-      if (ytPlayer) {
-        try { ytPlayer.stopVideo(); } catch { /* ignore */ }
-        try { ytPlayer.destroy(); } catch { /* ignore */ }
-        ytPlayer = null;
-      }
-      playerHost.innerHTML = '';
-      const flashEl = document.getElementById('easter-egg-flash');
-      flashEl.style.background = '';
-      const circles = document.querySelector('.circles');
-      circles.style.filter = '';
-      circles.querySelectorAll('.circle1, .circle2, .circle3').forEach((el) => {
-        el.style.transform = '';
-        el.style.opacity = '';
+    function startEasterEgg() {
+      if (easterEggActive) return;
+      warningEl.hidden = true;
+      easterEggActive = true;
+      easterEggShowing = false;
+      easterEggExiting = false;
+      document.body.classList.add('easter-egg');
+      easterEggHud.hidden = false;
+      easterEggHudText.textContent = 'Loading music…';
+      easterEggLastVolume = 100;
+      playerHost.innerHTML = '<div id="easter-egg-player"></div>';
+
+      easterEggStartTimer = setTimeout(() => {
+        if (easterEggActive && !easterEggShowing) finishEasterEgg();
+      }, EASTER_EGG_START_TIMEOUT_MS);
+
+      loadYouTubeApi().then(() => {
+        if (!easterEggActive || easterEggExiting || ytPlayer) return;
+        ytPlayer = new YT.Player('easter-egg-player', {
+          width: 320,
+          height: 180,
+          videoId: EASTER_EGG_VIDEO_ID,
+          playerVars: {
+            autoplay: 1,
+            controls: 0,
+            loop: 1,
+            playlist: EASTER_EGG_VIDEO_ID,
+            playsinline: 1,
+            rel: 0,
+            modestbranding: 1,
+            iv_load_policy: 3,
+          },
+          events: {
+            onReady: (event) => {
+              if (!easterEggActive) return;
+              try {
+                event.target.setVolume(100);
+                event.target.playVideo();
+              } catch { /* ignore */ }
+            },
+            onStateChange: (event) => {
+              if (!easterEggActive || easterEggExiting) return;
+              if (event.data === YT.PlayerState.PLAYING) beginEasterEggShow();
+            },
+            onError: () => {
+              if (easterEggActive && !easterEggShowing) finishEasterEgg();
+            },
+          },
+        });
+      }).catch(() => {
+        if (easterEggActive && !easterEggShowing) finishEasterEgg();
       });
-      syncThemeColors();
+    }
+
+    function stopEasterEgg() {
+      if (!easterEggActive || easterEggExiting) return;
+      if (!easterEggShowing) {
+        finishEasterEgg();
+        return;
+      }
+      easterEggExiting = true;
+      easterEggExitStart = performance.now();
+      easterEggHud.hidden = true;
     }
 
     document.getElementById('epilepsy-cancel').addEventListener('click', closeEasterEggWarning);
     document.getElementById('epilepsy-consent').addEventListener('click', startEasterEgg);
+    document.getElementById('easter-egg-exit').addEventListener('click', stopEasterEgg);
     warningEl.addEventListener('click', (event) => {
       if (event.target === warningEl) closeEasterEggWarning();
     });
