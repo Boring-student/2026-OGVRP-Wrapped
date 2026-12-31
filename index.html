@@ -124,6 +124,7 @@
 
     function applyMembershipTheme(tier, isBooster) {
       currentMembership = { tier, isBooster: !!isBooster };
+      membershipLoaded = true;
       const circles = document.querySelector('.circles');
       if (circles) {
         let theme = 'none';
@@ -305,21 +306,22 @@
     };
     let currentStatsData = null;
     let currentMembership = { tier: 'none', isBooster: false };
+    let membershipLoaded = false;
 
     function readSettings() {
       try {
         const raw = localStorage.getItem(SETTINGS_KEY);
-        if (!raw) return { ...DEFAULT_SETTINGS };
+        if (!raw) return { ...DEFAULT_SETTINGS, resolvedAccent: null };
         const parsed = JSON.parse(raw);
+        const validHex = (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value);
         return {
-          accent: typeof parsed.accent === 'string' && /^#[0-9a-f]{6}$/i.test(parsed.accent)
-            ? parsed.accent
-            : DEFAULT_SETTINGS.accent,
+          accent: validHex(parsed.accent) ? parsed.accent : DEFAULT_SETTINGS.accent,
           background: parsed.background === 'off' ? 'off' : 'on',
           autoAccent: parsed.autoAccent !== false,
+          resolvedAccent: validHex(parsed.resolvedAccent) ? parsed.resolvedAccent : null,
         };
       } catch {
-        return { ...DEFAULT_SETTINGS };
+        return { ...DEFAULT_SETTINGS, resolvedAccent: null };
       }
     }
 
@@ -351,9 +353,16 @@
 
     function getActiveAccent(settings = userSettings, membership = currentMembership) {
       if (settings.autoAccent) {
-        if (membership.tier === 'elite') return MEMBERSHIP_ACCENTS.elite;
-        if (membership.tier === 'basic') return MEMBERSHIP_ACCENTS.basic;
-        if (membership.isBooster) return MEMBERSHIP_ACCENTS.booster;
+        if (membershipLoaded) {
+          if (membership.tier === 'elite') return MEMBERSHIP_ACCENTS.elite;
+          if (membership.tier === 'basic') return MEMBERSHIP_ACCENTS.basic;
+          if (membership.isBooster) return MEMBERSHIP_ACCENTS.booster;
+          return MEMBERSHIP_ACCENTS.none;
+        }
+        if (typeof settings.resolvedAccent === 'string' &&
+          /^#[0-9a-f]{6}$/i.test(settings.resolvedAccent)) {
+          return settings.resolvedAccent;
+        }
         return MEMBERSHIP_ACCENTS.none;
       }
       return settings.accent || MEMBERSHIP_ACCENTS.none;
@@ -380,6 +389,11 @@
       document.documentElement.style.setProperty('--gv-red', accent);
       document.documentElement.style.setProperty('--logo-hue', logo.hue);
       document.documentElement.style.setProperty('--logo-saturate', logo.saturate);
+
+      if (userSettings.resolvedAccent !== accent) {
+        userSettings.resolvedAccent = accent;
+        saveSettings(userSettings);
+      }
 
       const circles = document.querySelector('.circles');
       if (circles) {
