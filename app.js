@@ -1839,9 +1839,13 @@
           } catch { /* ignore */ }
           const code = body && body.error;
           let message = 'Could not load stats for those details. Please check them and try again.';
-          if (code === 'not_linked' || code === 'roblox_not_found' || code === 'roblox_not_linked') {
+          if (code === 'invalid_roblox_username') {
+            message = 'Please enter a valid Roblox username.';
+          } else if (code === 'discord_not_found') {
+            message = 'Could not match that Discord username to a Discord ID. Try your Discord ID instead.';
+          } else if (code === 'not_linked' || code === 'roblox_not_found' || code === 'roblox_not_linked') {
             message = 'Could not match that Roblox username to the Discord account.';
-          } else if (code === 'discord_not_found' || code === 'not_found' || code === 'user_not_found') {
+          } else if (code === 'not_found' || code === 'user_not_found') {
             message = 'No stats found for that Discord/Roblox combination.';
           } else if (code === 'Not logged in' || code === 'discord_login_required') {
             message = 'Online lookup is unavailable right now. Try the Discord sign-in option.';
