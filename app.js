@@ -226,8 +226,8 @@
         const staff = data.staff_stats;
         const sessions = Number(staff.sessions || 0);
         const staffHours = Number(staff.hours || 0);
-        rows.push(`<div class="stat-row"><span class="stat-label">staff sessions</span><span class="stat-value"><span class="stat-main">${escapeHtml(sessions.toLocaleString())}</span></span></div>`);
-        rows.push(`<div class="stat-row"><span class="stat-label">staff hours</span><span class="stat-value"><span class="stat-main">${escapeHtml(formatHours(staffHours))}</span></span></div>`);
+        rows.push(`<div class="stat-row"><span class="stat-label">Session has been hosted</span><span class="stat-value">${withRank(sessions.toLocaleString(), staff.sessions_rank, staff.sessions_rank_total)}</span></div>`);
+        rows.push(`<div class="stat-row"><span class="stat-label">Session hour</span><span class="stat-value">${withRank(formatHours(staffHours), staff.hours_rank, staff.hours_rank_total)}</span></div>`);
       }
 
       // Booster (only if true)
@@ -722,13 +722,13 @@
       if (data.staff_stats) {
         tiles.push({
           value: Number(data.staff_stats.sessions || 0).toLocaleString(),
-          note: '',
-          label: 'staff sessions',
+          note: formatRank(data.staff_stats.sessions_rank, data.staff_stats.sessions_rank_total),
+          label: 'Session has been hosted',
         });
         tiles.push({
           value: formatHours(Number(data.staff_stats.hours || 0)),
-          note: '',
-          label: 'staff hours',
+          note: formatRank(data.staff_stats.hours_rank, data.staff_stats.hours_rank_total),
+          label: 'Session hour',
         });
       }
 
