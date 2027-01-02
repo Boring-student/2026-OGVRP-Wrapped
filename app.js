@@ -308,6 +308,8 @@
       const data = { ...PREVIEW_BASE, ...membership };
       currentStatsData = data;
       document.getElementById('login').hidden = true;
+      document.getElementById('lookup-form').hidden = true;
+      document.getElementById('login-alt').hidden = true;
       document.getElementById('preview-exit').hidden = false;
       document.getElementById('share-widget').hidden = false;
       document.getElementById('share-status').textContent = '';
@@ -324,6 +326,8 @@
       currentStatsData = null;
       document.getElementById('stats').textContent = '';
       document.getElementById('login').hidden = false;
+      document.getElementById('lookup-form').hidden = false;
+      document.getElementById('login-alt').hidden = false;
       document.getElementById('preview-exit').hidden = true;
       document.getElementById('share-widget').hidden = true;
       document.getElementById('share-status').textContent = '';
@@ -1693,6 +1697,170 @@
       });
     }
 
+    // ─── Username/ID + Roblox lookup ──────────────────────────────────
+    const DISCORD_ID_PATTERN = /^\d{17,20}$/;
+    const lookupForm = document.getElementById('lookup-form');
+    const lookupDiscordInput = document.getElementById('lookup-discord');
+    const lookupRobloxInput = document.getElementById('lookup-roblox');
+    const lookupSubmit = document.getElementById('lookup-submit');
+    const lookupStatus = document.getElementById('lookup-status');
+    const loginAlt = document.getElementById('login-alt');
+    let lookupInProgress = false;
+
+    function normalizeDiscordInput(value) {
+      return String(value || '').trim().replace(/^@+/, '');
+    }
+
+    function defaultDiscordAvatar(id) {
+      try {
+        const index = Number((BigInt(id) >> 22n) % 6n);
+        return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
+      } catch {
+        return '';
+      }
+    }
+
+    async function fetchDiscordProfileById(id) {
+      let username = '';
+      let avatarUrl = '';
+      try {
+        const res = await fetch(`https://disdex.io/api/v1/users/${encodeURIComponent(id)}`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && String(data.id) === id) {
+            username = typeof data.username === 'string' ? data.username : '';
+            avatarUrl = safeAvatarUrl(data.avatar_url);
+          }
+        }
+      } catch { /* fall back to japi.rest */ }
+      if (!avatarUrl || !username) {
+        try {
+          const res = await fetch(`https://japi.rest/discord/v1/user/${encodeURIComponent(id)}`);
+          if (res.ok) {
+            const json = await res.json();
+            const data = json && json.data;
+            if (data) {
+              if (!username && typeof data.username === 'string') username = data.username;
+              if (!avatarUrl) avatarUrl = safeAvatarUrl(data.avatarURL) || safeAvatarUrl(data.defaultAvatarURL);
+            }
+          }
+        } catch { /* ignore */ }
+      }
+      if (!avatarUrl) avatarUrl = defaultDiscordAvatar(id);
+      return { id, username, avatarUrl };
+    }
+
+    async function resolveDiscordIdentity(input) {
+      const cleaned = normalizeDiscordInput(input);
+      if (!cleaned) throw new Error('Enter your Discord username or ID.');
+      if (DISCORD_ID_PATTERN.test(cleaned)) {
+        const profile = await fetchDiscordProfileById(cleaned);
+        return { ...profile, username: profile.username || cleaned };
+      }
+      let res;
+      try {
+        res = await fetch(`https://disdex.io/api/v1/users?q=${encodeURIComponent(cleaned)}&limit=50`);
+      } catch {
+        throw new Error('Could not reach the Discord lookup service. Try your Discord ID instead.');
+      }
+      if (!res.ok) throw new Error('Could not look up that Discord username. Try your Discord ID instead.');
+      let json;
+      try {
+        json = await res.json();
+      } catch {
+        json = null;
+      }
+      const users = json && Array.isArray(json.data) ? json.data : [];
+      const target = cleaned.toLowerCase();
+      let matches = users.filter((u) => String(u.username || '').toLowerCase() === target);
+      if (!matches.length) {
+        matches = users.filter((u) => String(u.global_name || '').toLowerCase() === target);
+      }
+      if (!matches.length) throw new Error('No Discord account matched that username. Try your Discord ID instead.');
+      if (matches.length > 1) throw new Error('Multiple Discord accounts match that username. Please use your Discord ID instead.');
+      const match = matches[0];
+      const id = String(match.id || '');
+      if (!DISCORD_ID_PATTERN.test(id)) throw new Error('Discord lookup returned an invalid user ID.');
+      let username = typeof match.username === 'string' ? match.username : cleaned;
+      let avatarUrl = safeAvatarUrl(match.avatar_url);
+      if (!avatarUrl) {
+        const profile = await fetchDiscordProfileById(id);
+        avatarUrl = profile.avatarUrl;
+        if (profile.username) username = profile.username;
+      }
+      return { id, username, avatarUrl };
+    }
+
+    function applyLookupResult(data, identity, robloxUsername) {
+      const merged = { ...data };
+      if (!merged.discord_avatar_url && identity.avatarUrl) merged.discord_avatar_url = identity.avatarUrl;
+      if (!merged.roblox_username) merged.roblox_username = robloxUsername;
+      if (!merged.roblox_display_name) merged.roblox_display_name = merged.roblox_username;
+      currentStatsData = merged;
+      document.body.classList.add('has-stats');
+      document.getElementById('share-widget').hidden = false;
+      document.getElementById('share-status').textContent = '';
+      lookupForm.hidden = true;
+      loginAlt.hidden = true;
+      const previewPanel = document.getElementById('preview-panel');
+      if (previewPanel) previewPanel.hidden = true;
+      applyMembershipTheme(merged.tier, merged.is_booster);
+      const statsEl = document.getElementById('stats');
+      statsEl.innerHTML = `<div class="card-grain" aria-hidden="true"></div>${renderProfile(merged)}${renderStats(merged)}`;
+    }
+
+    lookupForm.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (lookupInProgress) return;
+      const discordInput = normalizeDiscordInput(lookupDiscordInput.value);
+      const robloxUsername = String(lookupRobloxInput.value || '').trim().replace(/^@+/, '');
+      if (!discordInput || !robloxUsername) {
+        lookupStatus.textContent = 'Enter both your Discord username or ID and Roblox username.';
+        return;
+      }
+      lookupInProgress = true;
+      lookupSubmit.disabled = true;
+      lookupStatus.textContent = 'Looking up Discord profile…';
+      try {
+        const identity = await resolveDiscordIdentity(discordInput);
+        lookupStatus.textContent = `Matched Discord ID ${identity.id}. Loading stats…`;
+        const { data, error } = await sb.functions.invoke('member-info', {
+          body: {
+            discord_id: identity.id,
+            discord_username: identity.username || discordInput,
+            discord_avatar_url: identity.avatarUrl || '',
+            roblox_username: robloxUsername,
+          },
+        });
+        if (error || !data || data.error) {
+          let body = data;
+          try {
+            if (!body && error?.context?.body) body = await new Response(error.context.body).json();
+          } catch { /* ignore */ }
+          const code = body && body.error;
+          let message = 'Could not load stats for those details. Please check them and try again.';
+          if (code === 'not_linked' || code === 'roblox_not_found' || code === 'roblox_not_linked') {
+            message = 'Could not match that Roblox username to the Discord account.';
+          } else if (code === 'discord_not_found' || code === 'not_found' || code === 'user_not_found') {
+            message = 'No stats found for that Discord/Roblox combination.';
+          } else if (code === 'Not logged in' || code === 'discord_login_required') {
+            message = 'Online lookup is unavailable right now. Try the Discord sign-in option.';
+          }
+          lookupStatus.textContent = message;
+          if (error) console.error('Lookup failed:', error, body);
+          return;
+        }
+        applyLookupResult(data, identity, robloxUsername);
+        lookupStatus.textContent = '';
+        lookupForm.reset();
+      } catch (err) {
+        lookupStatus.textContent = err?.message || 'Lookup failed. Please check your entries and try again.';
+      } finally {
+        lookupInProgress = false;
+        lookupSubmit.disabled = false;
+      }
+    });
+
     function showStatsMessage(statsEl, message) {
       statsEl.innerHTML = `<div class="stats-message">${escapeHtml(message)}</div>`;
     }
@@ -1704,6 +1872,8 @@
       const loginBtn = document.getElementById('login');
       const previewPanel = document.getElementById('preview-panel');
       loginBtn.hidden = true;
+      lookupForm.hidden = true;
+      loginAlt.hidden = true;
       previewPanel.hidden = true;
 
       const providerToken =
@@ -1722,6 +1892,8 @@
         document.getElementById('share-widget').hidden = true;
         document.getElementById('share-status').textContent = '';
         loginBtn.hidden = false;
+        lookupForm.hidden = false;
+        loginAlt.hidden = false;
         previewPanel.hidden = false;
         let body = data;
         try {
@@ -1749,6 +1921,8 @@
         document.getElementById('share-widget').hidden = true;
         document.getElementById('share-status').textContent = '';
         loginBtn.hidden = false;
+        lookupForm.hidden = false;
+        loginAlt.hidden = false;
         previewPanel.hidden = false;
         showStatsMessage(statsEl, 'Something went wrong.');
         return;
