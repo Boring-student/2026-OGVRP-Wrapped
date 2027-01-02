@@ -221,6 +221,15 @@
         rows.push(`<div class="stat-row"><span class="stat-label">joined the server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
       }
 
+      // Staff team hosted sessions
+      if (data.staff_stats) {
+        const staff = data.staff_stats;
+        const sessions = Number(staff.sessions || 0);
+        const staffHours = Number(staff.hours || 0);
+        rows.push(`<div class="stat-row"><span class="stat-label">staff sessions</span><span class="stat-value"><span class="stat-main">${escapeHtml(sessions.toLocaleString())}</span></span></div>`);
+        rows.push(`<div class="stat-row"><span class="stat-label">staff hours</span><span class="stat-value"><span class="stat-main">${escapeHtml(formatHours(staffHours))}</span></span></div>`);
+      }
+
       // Booster (only if true)
       if (data.is_booster) {
         const boosterName = data.booster_name || 'Nitro Booster';
@@ -816,6 +825,18 @@
           label: 'joined the server',
         });
       }
+      if (data.staff_stats) {
+        tiles.push({
+          value: Number(data.staff_stats.sessions || 0).toLocaleString(),
+          note: '',
+          label: 'staff sessions',
+        });
+        tiles.push({
+          value: formatHours(Number(data.staff_stats.hours || 0)),
+          note: '',
+          label: 'staff hours',
+        });
+      }
 
       const mctx = document.createElement('canvas').getContext('2d');
 
@@ -1037,9 +1058,11 @@
 
       for (const row of rows) {
         row.tiles.forEach((tile, index) => {
-          const tileCx = index === 0
-            ? cardX + padX + colW / 2
-            : cardX + padX + colW + gapX + colW / 2;
+          const tileCx = row.tiles.length === 1
+            ? cx
+            : (index === 0
+              ? cardX + padX + colW / 2
+              : cardX + padX + colW + gapX + colW / 2);
           let ty = row.top;
 
           ctx.textAlign = 'center';
