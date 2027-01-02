@@ -3,7 +3,18 @@
       'sb_publishable_bcz9sKLDhnY7ibUMXcxlDA_EbkADbp3'
     );
 
+    let sessionExpiryPending = false;
+
     sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'SIGNED_OUT') {
+        sessionStorage.removeItem('discord_provider_token');
+        const previewExit = document.getElementById('preview-exit');
+        const previewOpen = previewExit && !previewExit.hidden;
+        const usingLookup = lookupInProgress || (currentStatsData && currentStatsData.lookup_mode);
+        if (document.body.classList.contains('has-stats') && !previewOpen && !usingLookup) {
+          showLoginPage();
+        }
+      }
       if (session?.provider_token) {
         const isDiscord = session.user?.identities?.some(
           (i) => i.provider === 'discord' || i.provider === 'custom:discord',
@@ -39,6 +50,45 @@
         circles.dataset.tier = theme;
       }
       syncThemeColors();
+    }
+
+    function showLoginPage() {
+      currentStatsData = null;
+      document.body.classList.remove('has-stats');
+      const statsEl = document.getElementById('stats');
+      if (statsEl) statsEl.textContent = '';
+      const shareWidget = document.getElementById('share-widget');
+      if (shareWidget) shareWidget.hidden = true;
+      const shareStatus = document.getElementById('share-status');
+      if (shareStatus) shareStatus.textContent = '';
+      const lookupStatus = document.getElementById('lookup-status');
+      if (lookupStatus) lookupStatus.textContent = '';
+      ['login', 'lookup-form', 'login-alt', 'preview-panel'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.hidden = false;
+      });
+      const previewExit = document.getElementById('preview-exit');
+      if (previewExit) previewExit.hidden = true;
+      document.querySelectorAll('.preview-btn').forEach((btn) => {
+        btn.removeAttribute('aria-pressed');
+      });
+      currentMembership = { tier: 'none', isBooster: false };
+      membershipLoaded = false;
+      const circles = document.querySelector('.circles');
+      if (circles) circles.dataset.tier = 'none';
+      syncThemeColors();
+    }
+
+    async function expireSession() {
+      if (sessionExpiryPending) return;
+      if (lookupInProgress || (currentStatsData && currentStatsData.lookup_mode)) return;
+      sessionExpiryPending = true;
+      sessionStorage.removeItem('discord_provider_token');
+      showLoginPage();
+      try {
+        await sb.auth.signOut({ scope: 'local' });
+      } catch { /* ignore */ }
+      sessionExpiryPending = false;
     }
 
     function escapeHtml(s) {
@@ -194,9 +244,16 @@
       const msgHtml = msgCount === null
         ? 'n/a'
         : withRank(Number(msgCount).toLocaleString(), data.message_rank, data.message_rank_total);
-      rows.push(`<div class="stat-row"><span class="stat-label">messages in #general</span><span class="stat-value">${msgHtml}</span></div>`);
+      const msgRowClass = data.lookup_mode ? 'stat-row stat-row-wide' : 'stat-row';
+      rows.push(`<div class="${msgRowClass}"><span class="stat-label">messages in #general</span><span class="stat-value">${msgHtml}</span></div>`);
 
-      // PS hours + total PS shifts (only when the user has PS stats)
+      // Joined Server (hidden for public lookup mode)
+      if (!data.lookup_mode) {
+        const joined = data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown';
+        rows.push(`<div class="stat-row"><span class="stat-label">joined the server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
+      }
+
+      // Shift count (left) above staff sessions, PS hours beside it
       if (data.ps_hours) {
         const ps = data.ps_hours;
         let psHtml = 'n/a';
@@ -208,17 +265,9 @@
           psHtml = withRank(formatHours(ps.hours), ps.rank, ps.rank_total);
         }
 
-        rows.push(`<div class="stat-row stat-row-ps${psStacked ? ' stat-row-stacked' : ''}"><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span></div>`);
-
         const totalShifts = Number(ps.total_shifts || 0);
-        const shiftsRowClass = data.lookup_mode ? 'stat-row stat-row-shifts stat-row-wide' : 'stat-row stat-row-shifts';
-        rows.push(`<div class="${shiftsRowClass}"><span class="stat-label">Shift has been logged</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
-      }
-
-      // Joined Server (hidden for public lookup mode)
-      if (!data.lookup_mode) {
-        const joined = data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown';
-        rows.push(`<div class="stat-row"><span class="stat-label">joined the server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
+        rows.push(`<div class="stat-row stat-row-shifts"><span class="stat-label">Shift has been logged</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
+        rows.push(`<div class="stat-row stat-row-ps${psStacked ? ' stat-row-stacked' : ''}"><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span></div>`);
       }
 
       // Staff team hosted sessions
@@ -698,25 +747,25 @@
         note: formatRank(data.message_rank, data.message_rank_total),
         label: 'messages in #general',
       });
-      if (data.ps_hours) {
-        const ps = data.ps_hours;
-        const zero = Number(ps.hours) <= 0;
-        tiles.push({
-          value: zero ? '0m' : formatHours(ps.hours),
-          note: zero ? '' : formatRank(ps.rank, ps.rank_total),
-          label: 'PS hours',
-        });
-        tiles.push({
-          value: Number(ps.total_shifts || 0).toLocaleString(),
-          note: '',
-          label: 'Shift has been logged',
-        });
-      }
       if (!data.lookup_mode) {
         tiles.push({
           value: data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown',
           note: '',
           label: 'joined the server',
+        });
+      }
+      if (data.ps_hours) {
+        const ps = data.ps_hours;
+        const zero = Number(ps.hours) <= 0;
+        tiles.push({
+          value: Number(ps.total_shifts || 0).toLocaleString(),
+          note: '',
+          label: 'Shift has been logged',
+        });
+        tiles.push({
+          value: zero ? '0m' : formatHours(ps.hours),
+          note: zero ? '' : formatRank(ps.rank, ps.rank_total),
+          label: 'PS hours',
         });
       }
       if (data.staff_stats) {
@@ -750,11 +799,19 @@
         return { ...tile, valueSize, valueH, noteSize, noteH, labelSize, labelW, labelH, height };
       }
 
-      const rows = [];
-      for (let i = 0; i < tiles.length; i += 2) {
-        const rowTiles = [tiles[i], tiles[i + 1]].filter(Boolean).map(measureTile);
-        rows.push({ tiles: rowTiles, height: Math.max(...rowTiles.map((t) => t.height)) });
+      const tileGroups = [];
+      let tileStart = 0;
+      if (data.lookup_mode && tiles.length) {
+        tileGroups.push([tiles[0]]);
+        tileStart = 1;
       }
+      for (let i = tileStart; i < tiles.length; i += 2) {
+        tileGroups.push([tiles[i], tiles[i + 1]].filter(Boolean));
+      }
+      const rows = tileGroups.map((group) => {
+        const rowTiles = group.map(measureTile);
+        return { tiles: rowTiles, height: Math.max(...rowTiles.map((t) => t.height)) };
+      });
 
       const displayName = data.roblox_display_name || data.roblox_username || '';
       const username = data.roblox_username || displayName;
@@ -1729,14 +1786,19 @@
     async function load() {
       const { data: { session } } = await sb.auth.getSession();
       if (!session) return;
+      if (lookupInProgress || (currentStatsData && currentStatsData.lookup_mode)) return;
+
+      const providerToken =
+        session.provider_token || sessionStorage.getItem('discord_provider_token');
+      if (!providerToken) {
+        await expireSession();
+        return;
+      }
 
       const loginBtn = document.getElementById('login');
       loginBtn.hidden = true;
       lookupForm.hidden = true;
       loginAlt.hidden = true;
-
-      const providerToken =
-        session.provider_token || sessionStorage.getItem('discord_provider_token');
 
       const statsEl = document.getElementById('stats');
       showStatsMessage(statsEl, 'Loading…');
@@ -1745,14 +1807,10 @@
         body: { provider_token: providerToken },
       });
 
+      // A public lookup may have completed while the session request was in flight.
+      if (lookupInProgress || (currentStatsData && currentStatsData.lookup_mode)) return;
+
       if (error) {
-        currentStatsData = null;
-        document.body.classList.remove('has-stats');
-        document.getElementById('share-widget').hidden = true;
-        document.getElementById('share-status').textContent = '';
-        loginBtn.hidden = false;
-        lookupForm.hidden = false;
-        loginAlt.hidden = false;
         let body = data;
         try {
           if (!body && error.context?.body) {
@@ -1760,12 +1818,20 @@
           }
         } catch { /* ignore */ }
 
-        if (body?.error === 'discord_login_required') {
-          showStatsMessage(statsEl, 'Please log in with Discord to view your stats.');
-        } else if (body?.error === 'not_linked') {
+        if (body?.error === 'Not logged in' || body?.error === 'discord_login_required') {
+          await expireSession();
+          return;
+        }
+
+        currentStatsData = null;
+        document.body.classList.remove('has-stats');
+        document.getElementById('share-widget').hidden = true;
+        document.getElementById('share-status').textContent = '';
+        loginBtn.hidden = false;
+        lookupForm.hidden = false;
+        loginAlt.hidden = false;
+        if (body?.error === 'not_linked') {
           showStatsMessage(statsEl, 'Your Discord account could not be resolved.');
-        } else if (body?.error === 'Not logged in') {
-          showStatsMessage(statsEl, 'Please log in.');
         } else {
           showStatsMessage(statsEl, 'Something went wrong.');
           console.error(error, body);
@@ -1790,20 +1856,7 @@
       document.getElementById('share-widget').hidden = false;
       document.getElementById('share-status').textContent = '';
 
-      const notice = providerToken
-        ? ''
-        : '<div class="notice">Session expired — <a href="#" id="relogin">log in with Discord again</a> to refresh this data.</div>';
-
       applyMembershipTheme(data.tier, data.is_booster);
-      statsEl.innerHTML = `<div class="card-grain" aria-hidden="true"></div>${renderProfile(data)}${renderStats(data)}${notice}`;
-
-      const relogin = document.getElementById('relogin');
-      if (relogin) {
-        relogin.addEventListener('click', (e) => {
-          e.preventDefault();
-          sessionStorage.removeItem('discord_provider_token');
-          loginBtn.click();
-        });
-      }
+      statsEl.innerHTML = `<div class="card-grain" aria-hidden="true"></div>${renderProfile(data)}${renderStats(data)}`;
     }
     load();
