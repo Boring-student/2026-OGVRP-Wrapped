@@ -171,16 +171,21 @@ body {
 }
 .lookup-header {
   display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
 }
 .lookup-title {
+  display: inline-block;
   margin: 0;
-  font-family: 'Unbounded', 'Arial Black', sans-serif;
-  font-size: 1rem;
-  font-weight: 900;
+  padding: 0.25rem 0.9rem;
+  color: var(--card-bg);
+  background: var(--card-fg);
+  font-family: 'Archivo', 'Helvetica Neue', Arial, sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
   line-height: 1.3;
-  color: var(--card-fg);
+  letter-spacing: 0.01em;
+  text-align: center;
 }
 .lookup-field {
   display: flex;
