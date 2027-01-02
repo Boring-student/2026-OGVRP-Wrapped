@@ -1827,6 +1827,10 @@
       lookupSubmit.disabled = true;
       lookupStatus.textContent = 'Looking up Discord profile…';
       const statsEl = document.getElementById('stats');
+      const previewPanel = document.getElementById('preview-panel');
+      lookupForm.hidden = true;
+      loginAlt.hidden = true;
+      if (previewPanel) previewPanel.hidden = true;
       showStatsMessage(statsEl, 'Loading…');
       try {
         let identity = { id: '', username: discordInput, avatarUrl: '' };
@@ -1866,6 +1870,9 @@
           }
           lookupStatus.textContent = message;
           statsEl.textContent = '';
+          lookupForm.hidden = false;
+          loginAlt.hidden = false;
+          if (previewPanel) previewPanel.hidden = false;
           if (error) console.error('Lookup failed:', error, body);
           return;
         }
@@ -1875,6 +1882,9 @@
       } catch (err) {
         lookupStatus.textContent = err?.message || 'Lookup failed. Please check your entries and try again.';
         statsEl.textContent = '';
+        lookupForm.hidden = false;
+        loginAlt.hidden = false;
+        if (previewPanel) previewPanel.hidden = false;
       } finally {
         lookupInProgress = false;
         lookupSubmit.disabled = false;
