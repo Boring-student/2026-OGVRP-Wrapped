@@ -207,7 +207,8 @@
         rows.push(`<div class="stat-row stat-row-ps${psStacked ? ' stat-row-stacked' : ''}"><span class="stat-label">PS hours</span><span class="stat-value">${psHtml}</span></div>`);
 
         const totalShifts = Number(ps.total_shifts || 0);
-        rows.push(`<div class="stat-row stat-row-shifts"><span class="stat-label">total PS shifts</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
+        const shiftsRowClass = data.lookup_mode ? 'stat-row stat-row-shifts stat-row-wide' : 'stat-row stat-row-shifts';
+        rows.push(`<div class="${shiftsRowClass}"><span class="stat-label">total PS shifts</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
       }
 
       // Joined Server (hidden for public lookup mode)
@@ -1825,6 +1826,8 @@
       lookupInProgress = true;
       lookupSubmit.disabled = true;
       lookupStatus.textContent = 'Looking up Discord profile…';
+      const statsEl = document.getElementById('stats');
+      showStatsMessage(statsEl, 'Loading…');
       try {
         let identity = { id: '', username: discordInput, avatarUrl: '' };
         try {
@@ -1862,6 +1865,7 @@
             message = 'Online lookup is unavailable right now. Try the Discord sign-in option.';
           }
           lookupStatus.textContent = message;
+          statsEl.textContent = '';
           if (error) console.error('Lookup failed:', error, body);
           return;
         }
@@ -1870,6 +1874,7 @@
         lookupForm.reset();
       } catch (err) {
         lookupStatus.textContent = err?.message || 'Lookup failed. Please check your entries and try again.';
+        statsEl.textContent = '';
       } finally {
         lookupInProgress = false;
         lookupSubmit.disabled = false;
@@ -1877,6 +1882,10 @@
     });
 
     function showStatsMessage(statsEl, message) {
+      if (message === 'Loading…') {
+        statsEl.innerHTML = `<div class="stats-loading" role="status"><span class="stats-spinner" aria-hidden="true"></span><span class="stats-loading-text">Loading your wrapped…</span></div>`;
+        return;
+      }
       statsEl.innerHTML = `<div class="stats-message">${escapeHtml(message)}</div>`;
     }
 
