@@ -1746,7 +1746,7 @@
           } else if (code === 'invalid_roblox_username') {
             message = 'Please enter a valid Roblox username.';
           } else if (code === 'discord_not_found') {
-            message = 'Could not match that Discord username to a Discord ID. Try your Discord ID instead.';
+            message = "Couldn't located your Discord username, maybe try the Discord User ID instead?";
           } else if (code === 'not_linked' || code === 'roblox_not_found' || code === 'roblox_not_linked') {
             message = 'Could not match that Roblox username to the Discord account.';
           } else if (code === 'not_found' || code === 'user_not_found') {
