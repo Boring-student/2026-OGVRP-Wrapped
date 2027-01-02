@@ -1720,89 +1720,8 @@
       return String(value || '').trim().replace(/^@+/, '');
     }
 
-    function defaultDiscordAvatar(id) {
-      try {
-        const index = Number((BigInt(id) >> 22n) % 6n);
-        return `https://cdn.discordapp.com/embed/avatars/${index}.png`;
-      } catch {
-        return '';
-      }
-    }
-
-    async function fetchDiscordProfileById(id) {
-      let username = '';
-      let avatarUrl = '';
-      try {
-        const res = await fetch(`https://disdex.io/api/v1/users/${encodeURIComponent(id)}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && String(data.id) === id) {
-            username = typeof data.username === 'string' ? data.username : '';
-            avatarUrl = safeAvatarUrl(data.avatar_url);
-          }
-        }
-      } catch { /* fall back to japi.rest */ }
-      if (!avatarUrl || !username) {
-        try {
-          const res = await fetch(`https://japi.rest/discord/v1/user/${encodeURIComponent(id)}`);
-          if (res.ok) {
-            const json = await res.json();
-            const data = json && json.data;
-            if (data) {
-              if (!username && typeof data.username === 'string') username = data.username;
-              if (!avatarUrl) avatarUrl = safeAvatarUrl(data.avatarURL) || safeAvatarUrl(data.defaultAvatarURL);
-            }
-          }
-        } catch { /* ignore */ }
-      }
-      if (!avatarUrl) avatarUrl = defaultDiscordAvatar(id);
-      return { id, username, avatarUrl };
-    }
-
-    async function resolveDiscordIdentity(input) {
-      const cleaned = normalizeDiscordInput(input);
-      if (!cleaned) throw new Error('Enter your Discord username or ID.');
-      if (DISCORD_ID_PATTERN.test(cleaned)) {
-        const profile = await fetchDiscordProfileById(cleaned);
-        return { ...profile, username: profile.username || cleaned };
-      }
-      let res;
-      try {
-        res = await fetch(`https://disdex.io/api/v1/users?q=${encodeURIComponent(cleaned)}&limit=50`);
-      } catch {
-        throw new Error('Could not reach the Discord lookup service. Try your Discord ID instead.');
-      }
-      if (!res.ok) throw new Error('Could not look up that Discord username. Try your Discord ID instead.');
-      let json;
-      try {
-        json = await res.json();
-      } catch {
-        json = null;
-      }
-      const users = json && Array.isArray(json.data) ? json.data : [];
-      const target = cleaned.toLowerCase();
-      let matches = users.filter((u) => String(u.username || '').toLowerCase() === target);
-      if (!matches.length) {
-        matches = users.filter((u) => String(u.global_name || '').toLowerCase() === target);
-      }
-      if (!matches.length) throw new Error('No Discord account matched that username. Try your Discord ID instead.');
-      if (matches.length > 1) throw new Error('Multiple Discord accounts match that username. Please use your Discord ID instead.');
-      const match = matches[0];
-      const id = String(match.id || '');
-      if (!DISCORD_ID_PATTERN.test(id)) throw new Error('Discord lookup returned an invalid user ID.');
-      let username = typeof match.username === 'string' ? match.username : cleaned;
-      let avatarUrl = safeAvatarUrl(match.avatar_url);
-      if (!avatarUrl) {
-        const profile = await fetchDiscordProfileById(id);
-        avatarUrl = profile.avatarUrl;
-        if (profile.username) username = profile.username;
-      }
-      return { id, username, avatarUrl };
-    }
-
-    function applyLookupResult(data, identity, robloxUsername) {
+    function applyLookupResult(data, robloxUsername) {
       const merged = { ...data, lookup_mode: true };
-      if (!merged.discord_avatar_url && identity.avatarUrl) merged.discord_avatar_url = identity.avatarUrl;
       if (!merged.roblox_username) merged.roblox_username = robloxUsername;
       if (!merged.roblox_display_name) merged.roblox_display_name = merged.roblox_username;
       currentStatsData = merged;
@@ -1829,7 +1748,7 @@
       }
       lookupInProgress = true;
       lookupSubmit.disabled = true;
-      lookupStatus.textContent = 'Looking up Discord profile…';
+      lookupStatus.textContent = 'Loading stats…';
       const statsEl = document.getElementById('stats');
       const previewPanel = document.getElementById('preview-panel');
       lookupForm.hidden = true;
@@ -1837,20 +1756,11 @@
       if (previewPanel) previewPanel.hidden = true;
       showStatsMessage(statsEl, 'Loading…');
       try {
-        let identity = { id: '', username: discordInput, avatarUrl: '' };
-        try {
-          identity = await resolveDiscordIdentity(discordInput);
-          lookupStatus.textContent = `Matched Discord ID ${identity.id}. Loading stats…`;
-        } catch (resolveError) {
-          if (DISCORD_ID_PATTERN.test(discordInput)) throw resolveError;
-          identity = { id: '', username: discordInput, avatarUrl: '' };
-          lookupStatus.textContent = 'Loading stats…';
-        }
         const { data, error } = await sb.functions.invoke('member-info', {
           body: {
-            discord_id: identity.id || undefined,
-            discord_username: identity.username || discordInput,
-            discord_avatar_url: identity.avatarUrl || '',
+            discord_id: DISCORD_ID_PATTERN.test(discordInput) ? discordInput : undefined,
+            discord_username: discordInput,
+            discord_avatar_url: '',
             roblox_username: robloxUsername,
           },
         });
@@ -1861,7 +1771,9 @@
           } catch { /* ignore */ }
           const code = body && body.error;
           let message = 'Could not load stats for those details. Please check them and try again.';
-          if (code === 'invalid_roblox_username') {
+          if (code === 'rate_limited') {
+            message = 'Too many lookups. Please wait a minute and try again.';
+          } else if (code === 'invalid_roblox_username') {
             message = 'Please enter a valid Roblox username.';
           } else if (code === 'discord_not_found') {
             message = 'Could not match that Discord username to a Discord ID. Try your Discord ID instead.';
@@ -1880,7 +1792,7 @@
           if (error) console.error('Lookup failed:', error, body);
           return;
         }
-        applyLookupResult(data, identity, robloxUsername);
+        applyLookupResult(data, robloxUsername);
         lookupStatus.textContent = '';
         lookupForm.reset();
       } catch (err) {
