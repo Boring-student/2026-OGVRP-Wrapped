@@ -64,8 +64,12 @@
 
     function safeAvatarUrl(value) {
       if (typeof value !== 'string' || !value) return '';
+      const trimmed = value.trim();
+      if (/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/i.test(trimmed) && trimmed.length <= 400000) {
+        return trimmed;
+      }
       try {
-        const url = new URL(value);
+        const url = new URL(trimmed);
         if (url.protocol !== 'https:') return '';
         if (!/(^|\.)discordapp\.(com|net)$/i.test(url.hostname)) return '';
         return url.href;
@@ -131,7 +135,7 @@
     }
 
     function renderProfile(data) {
-      const avatarUrl = safeAvatarUrl(data.discord_avatar_url);
+      const avatarUrl = safeAvatarUrl(data.roblox_avatar_url) || safeAvatarUrl(data.discord_avatar_url);
       // Name + username come from the RoVer nick: DISPLAY_NAME(USERNAME)
       const username = data.roblox_username || '';
       const displayName = data.roblox_display_name || username;
@@ -776,7 +780,7 @@
         loadCanvasImage('GVRP_Wrapped_26.png'),
         loadCanvasImage('greenville_logo_gvrp_2024.png.webp'),
         loadCanvasImage('card-paper.jpg'),
-        loadCanvasImage(safeAvatarUrl(data.discord_avatar_url)),
+        loadCanvasImage(safeAvatarUrl(data.roblox_avatar_url) || safeAvatarUrl(data.discord_avatar_url)),
       ]);
 
       const heroW = 520;
