@@ -207,7 +207,7 @@ body {
 }
 .lookup-field input:focus {
   border-color: var(--gv-red);
-  box-shadow: 0 0 0 2px rgba(254, 73, 52, 0.25);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--gv-red) 25%, transparent);
 }
 .lookup-field input::placeholder {
   color: var(--card-muted);
