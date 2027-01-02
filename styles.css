@@ -251,11 +251,13 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.6rem;
+  margin-top: -0.65rem;
 }
 .login-alt-label {
   font-size: 0.78rem;
   font-weight: 600;
+  line-height: 1.2;
   color: var(--text-secondary);
 }
 .discord-btn-alt {
