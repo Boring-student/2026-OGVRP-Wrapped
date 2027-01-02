@@ -212,7 +212,7 @@
 
         const totalShifts = Number(ps.total_shifts || 0);
         const shiftsRowClass = data.lookup_mode ? 'stat-row stat-row-shifts stat-row-wide' : 'stat-row stat-row-shifts';
-        rows.push(`<div class="${shiftsRowClass}"><span class="stat-label">total PS shifts</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
+        rows.push(`<div class="${shiftsRowClass}"><span class="stat-label">Shift has been logged</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
       }
 
       // Joined Server (hidden for public lookup mode)
@@ -226,7 +226,7 @@
         const staff = data.staff_stats;
         const sessions = Number(staff.sessions || 0);
         const staffHours = Number(staff.hours || 0);
-        rows.push(`<div class="stat-row"><span class="stat-label">Session has been hosted</span><span class="stat-value">${withRank(sessions.toLocaleString(), staff.sessions_rank, staff.sessions_rank_total)}</span></div>`);
+        rows.push(`<div class="stat-row"><span class="stat-label">Session has been hosted</span><span class="stat-value"><span class="stat-main">${escapeHtml(sessions.toLocaleString())}</span></span></div>`);
         rows.push(`<div class="stat-row"><span class="stat-label">Session hour</span><span class="stat-value">${withRank(formatHours(staffHours), staff.hours_rank, staff.hours_rank_total)}</span></div>`);
       }
 
@@ -709,7 +709,7 @@
         tiles.push({
           value: Number(ps.total_shifts || 0).toLocaleString(),
           note: '',
-          label: 'total PS shifts',
+          label: 'Shift has been logged',
         });
       }
       if (!data.lookup_mode) {
@@ -722,7 +722,7 @@
       if (data.staff_stats) {
         tiles.push({
           value: Number(data.staff_stats.sessions || 0).toLocaleString(),
-          note: formatRank(data.staff_stats.sessions_rank, data.staff_stats.sessions_rank_total),
+          note: '',
           label: 'Session has been hosted',
         });
         tiles.push({
