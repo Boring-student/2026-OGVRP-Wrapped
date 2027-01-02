@@ -210,9 +210,11 @@
         rows.push(`<div class="stat-row stat-row-shifts"><span class="stat-label">total PS shifts</span><span class="stat-value"><span class="stat-main">${escapeHtml(totalShifts.toLocaleString())}</span></span></div>`);
       }
 
-      // Joined Server
-      const joined = data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown';
-      rows.push(`<div class="stat-row"><span class="stat-label">joined the server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
+      // Joined Server (hidden for public lookup mode)
+      if (!data.lookup_mode) {
+        const joined = data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown';
+        rows.push(`<div class="stat-row"><span class="stat-label">joined the server</span><span class="stat-value">${escapeHtml(joined)}</span></div>`);
+      }
 
       // Booster (only if true)
       if (data.is_booster) {
@@ -802,11 +804,13 @@
           label: 'total PS shifts',
         });
       }
-      tiles.push({
-        value: data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown',
-        note: '',
-        label: 'joined the server',
-      });
+      if (!data.lookup_mode) {
+        tiles.push({
+          value: data.joined_at ? new Date(data.joined_at).toLocaleDateString() : 'unknown',
+          note: '',
+          label: 'joined the server',
+        });
+      }
 
       const mctx = document.createElement('canvas').getContext('2d');
 
@@ -1792,7 +1796,7 @@
     }
 
     function applyLookupResult(data, identity, robloxUsername) {
-      const merged = { ...data };
+      const merged = { ...data, lookup_mode: true };
       if (!merged.discord_avatar_url && identity.avatarUrl) merged.discord_avatar_url = identity.avatarUrl;
       if (!merged.roblox_username) merged.roblox_username = robloxUsername;
       if (!merged.roblox_display_name) merged.roblox_display_name = merged.roblox_username;
@@ -1822,11 +1826,18 @@
       lookupSubmit.disabled = true;
       lookupStatus.textContent = 'Looking up Discord profile…';
       try {
-        const identity = await resolveDiscordIdentity(discordInput);
-        lookupStatus.textContent = `Matched Discord ID ${identity.id}. Loading stats…`;
+        let identity = { id: '', username: discordInput, avatarUrl: '' };
+        try {
+          identity = await resolveDiscordIdentity(discordInput);
+          lookupStatus.textContent = `Matched Discord ID ${identity.id}. Loading stats…`;
+        } catch (resolveError) {
+          if (DISCORD_ID_PATTERN.test(discordInput)) throw resolveError;
+          identity = { id: '', username: discordInput, avatarUrl: '' };
+          lookupStatus.textContent = 'Loading stats…';
+        }
         const { data, error } = await sb.functions.invoke('member-info', {
           body: {
-            discord_id: identity.id,
+            discord_id: identity.id || undefined,
             discord_username: identity.username || discordInput,
             discord_avatar_url: identity.avatarUrl || '',
             roblox_username: robloxUsername,
